@@ -133,6 +133,42 @@ def separate_stems(audio_path: str, task_id: str, progress_cb=None) -> dict:
     return stems
 
 
+def get_stem_file_path(task_id: str, stem_name: str) -> str | None:
+    """Find the MP3/WAV file for a stem. Returns path or None."""
+    stem_dir = os.path.join(STEMS_DIR, task_id)
+    for ext in (".mp3", ".wav"):
+        path = os.path.join(stem_dir, f"{stem_name}{ext}")
+        if os.path.exists(path):
+            return path
+    return None
+
+
+def trim_audio_to_buffer(input_path: str, start_sec: float, end_sec: float) -> bytes:
+    """Trim audio with ffmpeg, returning bytes. Uses stream copy, falls back to re-encode."""
+    duration = end_sec - start_sec
+    if duration <= 0:
+        raise ValueError("trim end must be after start")
+
+    # Try fast stream copy first
+    cmd = [
+        "ffmpeg", "-y", "-ss", str(start_sec), "-t", str(duration),
+        "-i", input_path, "-c", "copy", "-f", "mp3", "pipe:1",
+    ]
+    result = subprocess.run(cmd, capture_output=True, timeout=60)
+    if result.returncode == 0 and len(result.stdout) > 0:
+        return result.stdout
+
+    # Fallback: re-encode
+    cmd = [
+        "ffmpeg", "-y", "-ss", str(start_sec), "-t", str(duration),
+        "-i", input_path, "-ab", "192k", "-f", "mp3", "pipe:1",
+    ]
+    result = subprocess.run(cmd, capture_output=True, timeout=120)
+    if result.returncode != 0:
+        raise RuntimeError(f"ffmpeg trim error: {result.stderr[:200]}")
+    return result.stdout
+
+
 def cleanup_stems(task_id: str):
     """Remove stem files for a task."""
     task_dir = os.path.join(STEMS_DIR, task_id)

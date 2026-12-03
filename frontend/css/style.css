@@ -2826,6 +2826,132 @@ section {
     }
 }
 
+/* === Stems Download Section === */
+.stems-download-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-top: 12px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.stems-download-section:hover {
+    border-color: var(--glow-cyan-border);
+    box-shadow: var(--glow-sm);
+}
+
+.download-section-title {
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    margin: 0 0 10px 0;
+}
+
+.trim-controls {
+    margin-bottom: 12px;
+}
+
+.trim-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.trim-toggle input[type="checkbox"] {
+    accent-color: var(--accent);
+}
+
+.trim-range-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: var(--bg-surface);
+    border-radius: var(--radius);
+}
+
+.trim-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.trim-field label {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+}
+
+.trim-time-input {
+    width: 60px;
+    padding: 3px 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text-primary);
+    text-align: center;
+}
+
+.trim-time-input:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.download-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.multi-session-section {
+    border-top: 1px solid var(--border);
+    margin-top: 14px;
+    padding-top: 12px;
+}
+
+.multi-session-title {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin: 0 0 8px 0;
+}
+
+.session-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.session-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    padding: 4px 0;
+}
+
+.session-item input[type="checkbox"] {
+    accent-color: var(--accent);
+}
+
+.session-item .session-title {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.session-item .session-stems-count {
+    color: var(--text-dim);
+    font-size: 0.72rem;
+}
+
 /* === MIDI Accompaniment & Transcription === */
 .chordify-midi-section {
     margin-top: 16px;

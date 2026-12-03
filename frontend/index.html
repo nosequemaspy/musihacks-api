@@ -751,6 +751,42 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- Stems Download -->
+                    <div id="stems-download-section" class="stems-download-section hidden">
+                        <h4 class="download-section-title">Descargar stems</h4>
+
+                        <!-- Trim controls -->
+                        <div class="trim-controls">
+                            <label class="trim-toggle">
+                                <input type="checkbox" id="trim-enabled">
+                                <span>Recortar audio</span>
+                            </label>
+                            <div id="trim-range-controls" class="trim-range-controls hidden">
+                                <div class="trim-field">
+                                    <label for="trim-start">Inicio</label>
+                                    <input type="text" id="trim-start" class="trim-time-input" placeholder="0:00" value="0:00">
+                                </div>
+                                <div class="trim-field">
+                                    <label for="trim-end">Fin</label>
+                                    <input type="text" id="trim-end" class="trim-time-input" placeholder="3:30" value="">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Download actions -->
+                        <div class="download-actions">
+                            <button id="btn-download-active-stems" class="btn btn-accent btn-sm">Descargar ZIP (stems activos)</button>
+                            <button id="btn-download-all-stems" class="btn btn-sm">Descargar todos los stems</button>
+                        </div>
+
+                        <!-- Multi-session -->
+                        <div id="multi-session-section" class="multi-session-section hidden">
+                            <h5 class="multi-session-title">Otras sesiones con stems</h5>
+                            <div id="session-list" class="session-list"></div>
+                            <button id="btn-download-all-sessions" class="btn btn-sm">Descargar todas las sesiones</button>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- MIDI Accompaniment & Transcription -->

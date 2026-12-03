@@ -366,12 +366,42 @@ def generate_accompaniment_midi(chords: list, tempo: float, pattern: str, task_i
 
 # ─── Audio-to-MIDI Transcription ────────────────────────
 
+def _patch_resampy():
+    """
+    Monkey-patch resampy to use librosa's resample.
+    basic-pitch depends on resampy which pulls numba + coverage,
+    causing compatibility issues on Python 3.12+. librosa's resample
+    provides equivalent functionality.
+    """
+    import sys
+    if 'resampy' in sys.modules:
+        return
+    try:
+        import resampy  # noqa: F401
+        return  # Already installed and working
+    except (ImportError, AttributeError):
+        pass
+
+    import types
+    import librosa
+
+    resampy_mock = types.ModuleType('resampy')
+
+    def resample(y, sr_orig, sr_new, filter='kaiser_best', **kwargs):
+        return librosa.resample(y, orig_sr=sr_orig, target_sr=sr_new)
+
+    resampy_mock.resample = resample
+    sys.modules['resampy'] = resampy_mock
+    sys.modules['resampy.core'] = resampy_mock
+
+
 def check_basic_pitch_available() -> bool:
     """Check if basic-pitch is installed."""
     try:
+        _patch_resampy()
         import basic_pitch  # noqa: F401
         return True
-    except ImportError:
+    except (ImportError, Exception):
         return False
 
 
@@ -421,6 +451,7 @@ def transcribe_audio_to_midi(audio_path: str, task_id: str, progress_cb=None, us
     if progress_cb:
         progress_cb(30, "Ejecutando basic-pitch (modelo de IA)...")
 
+    _patch_resampy()
     from basic_pitch.inference import predict
 
     # predict returns (model_output, midi_data, note_events)

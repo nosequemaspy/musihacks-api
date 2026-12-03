@@ -3,12 +3,15 @@ Music Theory API - FastAPI application.
 Serves the API endpoints and static frontend files.
 """
 
+import io
 import os
+import re
 import uuid
+import zipfile
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, BackgroundTasks
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
 from .theory import notes, intervals, scales, chords, tonality, circle_of_fifths, harmony
@@ -71,6 +74,12 @@ class ChordifyRequest(BaseModel):
 
 class MidiAccompRequest(BaseModel):
     pattern: str = "block"
+
+class StemDownloadRequest(BaseModel):
+    stems: list[str] | None = None
+    exclude_muted: list[str] | None = None
+    trim_start: float | None = None
+    trim_end: float | None = None
 
 
 # --- API Endpoints ---
@@ -665,6 +674,154 @@ def api_get_stem(task_id: str, stem_name: str):
             return FileResponse(path, media_type=media_type, filename=f"{stem_name}{ext}")
 
     raise HTTPException(404, "Stem no encontrado")
+
+
+def _sanitize_filename(title: str) -> str:
+    """Clean a title for use as a filename."""
+    name = re.sub(r'[<>:"/\\|?*]', '', title)
+    name = name.strip('. ')
+    return name[:100] or "stems"
+
+
+@app.post("/api/stems/{task_id}/download-zip")
+def api_download_stems_zip(task_id: str, req: StemDownloadRequest):
+    """Download stems for one session as a ZIP file."""
+    if task_id not in _stem_tasks:
+        raise HTTPException(404, "Tarea de separación no encontrada")
+
+    stem_task = _stem_tasks[task_id]
+    if stem_task["status"] != "completed" or not stem_task["stems"]:
+        raise HTTPException(400, "Los stems aún no están listos")
+
+    # Determine title
+    title = "stems"
+    if task_id in _chordify_tasks:
+        chordify_result = _chordify_tasks[task_id].get("result")
+        if chordify_result:
+            title = _sanitize_filename(chordify_result.get("title", "stems"))
+
+    # Determine which stems to include
+    available = list(stem_task["stems"].keys())
+    if req.stems:
+        wanted = [s for s in req.stems if s in available]
+    else:
+        wanted = available
+
+    # Exclude muted stems
+    if req.exclude_muted:
+        wanted = [s for s in wanted if s not in req.exclude_muted]
+
+    if not wanted:
+        raise HTTPException(400, "No hay stems para descargar")
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for stem_name in wanted:
+            path = stem_separator.get_stem_file_path(task_id, stem_name)
+            if not path:
+                continue
+            ext = os.path.splitext(path)[1]
+            arcname = f"{title}_{stem_name}{ext}"
+
+            if req.trim_start is not None and req.trim_end is not None:
+                try:
+                    trimmed = stem_separator.trim_audio_to_buffer(
+                        path, req.trim_start, req.trim_end
+                    )
+                    zf.writestr(arcname, trimmed)
+                except Exception:
+                    zf.write(path, arcname)
+            else:
+                zf.write(path, arcname)
+
+    buf.seek(0)
+    zip_name = f"{title}_stems.zip"
+    return StreamingResponse(
+        buf,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{zip_name}"'},
+    )
+
+
+@app.get("/api/stems/sessions")
+def api_stems_sessions():
+    """List active sessions that have stems on disk."""
+    sessions = []
+    for task_id, task in _stem_tasks.items():
+        if task["status"] != "completed" or not task["stems"]:
+            continue
+        stem_dir = os.path.join(stem_separator.STEMS_DIR, task_id)
+        if not os.path.isdir(stem_dir):
+            continue
+
+        # Gather info
+        title = "Sin título"
+        video_id = None
+        if task_id in _chordify_tasks:
+            result = _chordify_tasks[task_id].get("result")
+            if result:
+                title = result.get("title", title)
+                video_id = result.get("video_id")
+
+        stem_names = [s for s in stem_separator.STEM_NAMES
+                      if stem_separator.get_stem_file_path(task_id, s)]
+        if not stem_names:
+            continue
+
+        try:
+            created = os.path.getmtime(stem_dir)
+        except OSError:
+            created = 0
+
+        sessions.append({
+            "task_id": task_id,
+            "title": title,
+            "video_id": video_id,
+            "stems": stem_names,
+            "created": created,
+        })
+
+    sessions.sort(key=lambda s: s["created"], reverse=True)
+    return sessions
+
+
+@app.post("/api/stems/download-all")
+def api_download_all_stems(req: StemDownloadRequest):
+    """Download ALL active sessions' stems as a single ZIP with subfolders."""
+    sessions = api_stems_sessions()
+    if not sessions:
+        raise HTTPException(404, "No hay sesiones con stems")
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for session in sessions:
+            task_id = session["task_id"]
+            folder = _sanitize_filename(session["title"])
+
+            for stem_name in session["stems"]:
+                path = stem_separator.get_stem_file_path(task_id, stem_name)
+                if not path:
+                    continue
+                ext = os.path.splitext(path)[1]
+                arcname = f"{folder}/{folder}_{stem_name}{ext}"
+
+                if req.trim_start is not None and req.trim_end is not None:
+                    try:
+                        trimmed = stem_separator.trim_audio_to_buffer(
+                            path, req.trim_start, req.trim_end
+                        )
+                        zf.writestr(arcname, trimmed)
+                    except Exception:
+                        zf.write(path, arcname)
+                else:
+                    zf.write(path, arcname)
+
+    buf.seek(0)
+    return StreamingResponse(
+        buf,
+        media_type="application/zip",
+        headers={"Content-Disposition": 'attachment; filename="all_stems.zip"'},
+    )
 
 
 # --- MIDI Accompaniment & Transcription Endpoints ---

@@ -101,6 +101,9 @@ const Chordify = (() => {
         document.getElementById('btn-play-midi-transcription')?.addEventListener('click', () => startMidiPlayback('transcription'));
         document.getElementById('btn-stop-midi-transcription')?.addEventListener('click', stopMidiPlayback);
 
+        // Stems download controls
+        initDownloadControls();
+
         loadYouTubeAPI();
         renderPresets();
         // Render empty mini pianos on init
@@ -1079,6 +1082,7 @@ const Chordify = (() => {
         hideElement('stems-progress');
         showElement('stems-grid');
 
+        let firstAudio = null;
         for (const [name, url] of Object.entries(stems)) {
             const card = document.querySelector(`.stem-card[data-stem="${name}"]`);
             if (!card) continue;
@@ -1087,7 +1091,19 @@ const Chordify = (() => {
             if (audio) {
                 audio.src = url;
                 audio.load();
+                if (!firstAudio) firstAudio = audio;
             }
+        }
+
+        // Show download section and load sessions
+        showElement('stems-download-section');
+        loadActiveSessions();
+
+        // Auto-populate trim end from audio duration
+        if (firstAudio) {
+            firstAudio.addEventListener('loadedmetadata', () => {
+                populateTrimEnd(firstAudio.duration);
+            }, { once: true });
         }
     }
 
@@ -1408,6 +1424,152 @@ const Chordify = (() => {
             const noteName = _midiToNoteName(midi);
             // Don't double-play; the synth is already playing the note
         } catch (e) {}
+    }
+
+    // ─── Stems Download ────────────────────────
+
+    function initDownloadControls() {
+        const trimCheckbox = document.getElementById('trim-enabled');
+        if (trimCheckbox) {
+            trimCheckbox.addEventListener('change', () => {
+                const controls = document.getElementById('trim-range-controls');
+                if (controls) controls.classList.toggle('hidden', !trimCheckbox.checked);
+            });
+        }
+
+        document.getElementById('btn-download-active-stems')?.addEventListener('click', downloadActiveStems);
+        document.getElementById('btn-download-all-stems')?.addEventListener('click', downloadAllStems);
+        document.getElementById('btn-download-all-sessions')?.addEventListener('click', downloadAllSessions);
+    }
+
+    function getExcludedStems() {
+        const muted = [];
+        document.querySelectorAll('.stem-card.muted').forEach(card => {
+            if (card.dataset.stem) muted.push(card.dataset.stem);
+        });
+        return muted;
+    }
+
+    function getTrimParams() {
+        const enabled = document.getElementById('trim-enabled')?.checked;
+        if (!enabled) return {};
+
+        const startStr = document.getElementById('trim-start')?.value || '';
+        const endStr = document.getElementById('trim-end')?.value || '';
+        const start = parseTimeString(startStr);
+        const end = parseTimeString(endStr);
+
+        if (start === null || end === null || end <= start) return {};
+        return { trim_start: start, trim_end: end };
+    }
+
+    function parseTimeString(str) {
+        if (!str || !str.trim()) return null;
+        const parts = str.trim().split(':');
+        if (parts.length === 2) {
+            const m = parseInt(parts[0], 10);
+            const s = parseFloat(parts[1]);
+            if (isNaN(m) || isNaN(s)) return null;
+            return m * 60 + s;
+        }
+        const val = parseFloat(str);
+        return isNaN(val) ? null : val;
+    }
+
+    function populateTrimEnd(durationSec) {
+        const input = document.getElementById('trim-end');
+        if (input && !input.value) {
+            const m = Math.floor(durationSec / 60);
+            const s = Math.floor(durationSec % 60);
+            input.value = `${m}:${s.toString().padStart(2, '0')}`;
+        }
+    }
+
+    async function downloadActiveStems() {
+        if (!currentTaskId) return;
+        const excluded = getExcludedStems();
+        const trim = getTrimParams();
+        const body = { exclude_muted: excluded, ...trim };
+        await triggerZipDownload(`/api/stems/${currentTaskId}/download-zip`, body);
+    }
+
+    async function downloadAllStems() {
+        if (!currentTaskId) return;
+        const trim = getTrimParams();
+        await triggerZipDownload(`/api/stems/${currentTaskId}/download-zip`, { ...trim });
+    }
+
+    async function triggerZipDownload(url, body) {
+        try {
+            const resp = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+
+            if (!resp.ok) {
+                const err = await resp.json().catch(() => ({}));
+                throw new Error(err.detail || 'Error al descargar');
+            }
+
+            const blob = await resp.blob();
+            const disposition = resp.headers.get('Content-Disposition') || '';
+            let filename = 'stems.zip';
+            const match = disposition.match(/filename="?([^"]+)"?/);
+            if (match) filename = match[1];
+
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(a.href);
+
+            showNotification('Descarga iniciada');
+        } catch (e) {
+            showNotification(`Error: ${e.message}`);
+        }
+    }
+
+    async function loadActiveSessions() {
+        try {
+            const resp = await fetch('/api/stems/sessions');
+            if (!resp.ok) return;
+            const sessions = await resp.json();
+
+            // Only show multi-session section if 2+ sessions
+            const section = document.getElementById('multi-session-section');
+            if (!section) return;
+
+            if (sessions.length < 2) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            section.classList.remove('hidden');
+            const list = document.getElementById('session-list');
+            if (!list) return;
+
+            list.innerHTML = '';
+            for (const s of sessions) {
+                const item = document.createElement('div');
+                item.className = 'session-item';
+                item.innerHTML = `
+                    <input type="checkbox" checked data-task-id="${escapeHtml(s.task_id)}">
+                    <span class="session-title">${escapeHtml(s.title)}</span>
+                    <span class="session-stems-count">${s.stems.length} stems</span>
+                `;
+                list.appendChild(item);
+            }
+        } catch (e) {
+            // Silently fail
+        }
+    }
+
+    async function downloadAllSessions() {
+        const trim = getTrimParams();
+        await triggerZipDownload('/api/stems/download-all', { ...trim });
     }
 
     return {
