@@ -8,6 +8,11 @@ RUN apt-get update && \
 WORKDIR /app
 
 # Install Python dependencies
+# Install CPU-only torch FIRST to avoid pulling CUDA (~5GB savings)
+RUN pip install --no-cache-dir \
+    torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+# Install tensorflow-cpu instead of full tensorflow (pulled by basic-pitch)
+RUN pip install --no-cache-dir tensorflow-cpu
 COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
