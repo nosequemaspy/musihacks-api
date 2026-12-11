@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from .theory import notes, intervals, scales, chords, tonality, circle_of_fifths, harmony
 from .theory import advanced_harmony
 from .theory import cinematic_harmony
+from .theory import guitar
 from . import audio_analyzer
 from . import stem_separator
 from . import midi_generator
@@ -80,6 +81,9 @@ class StemDownloadRequest(BaseModel):
     exclude_muted: list[str] | None = None
     trim_start: float | None = None
     trim_end: float | None = None
+
+class GuitarIdentifyRequest(BaseModel):
+    frets: list[int | None]  # 6 elements
 
 
 # --- API Endpoints ---
@@ -982,6 +986,75 @@ def api_reference_images():
     return images
 
 
+# --- Guitar / Voicings Endpoints ---
+
+@app.get("/api/guitarra/voicings/{root}/{quality}")
+def api_guitar_voicings(root: str, quality: str, family: str = None):
+    """Get voicings for a root note and quality, optionally filtered by family."""
+    try:
+        voicings = guitar.get_voicings(root, quality, family)
+        return {"root": root, "quality": quality, "family": family, "voicings": voicings}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/guitarra/voicings/{root}")
+def api_guitar_voicings_by_function(root: str, key: str = None, function: str = None):
+    """Suggest voicing qualities based on harmonic function."""
+    if not key or not function:
+        raise HTTPException(status_code=400, detail="key and function query params required")
+    try:
+        result = guitar.suggest_voicings_by_function(root, key, function)
+        return result
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/guitarra/progresion")
+def api_guitar_progression(chords: str, key: str = None):
+    """Suggest voicings for a chord progression by proximity."""
+    try:
+        parsed = guitar.parse_chord_symbols(chords.split(","))
+        result = guitar.suggest_progression_voicings(parsed, key)
+        return {"key": key, "chords": result}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.post("/api/guitarra/identificar")
+def api_guitar_identify(req: GuitarIdentifyRequest):
+    """Identify chord from fret array."""
+    if len(req.frets) != 6:
+        raise HTTPException(status_code=400, detail="frets must have exactly 6 elements")
+    try:
+        results = guitar.identify(req.frets)
+        return {"frets": req.frets, "results": results}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/guitarra/lecciones")
+def api_guitar_lessons():
+    """Get guitar lesson metadata."""
+    return guitar.get_guitar_lessons()
+
+
+@app.get("/api/guitarra/canciones")
+def api_guitar_songs():
+    """Get song examples with voicing maps."""
+    return guitar.get_song_examples()
+
+
+@app.get("/api/guitarra/dannylux-progressions/{key}")
+def api_dannylux_progressions(key: str):
+    """Get DannyLux progression templates realized in a key."""
+    try:
+        result = guitar.get_dannylux_progressions(key)
+        return {"key": key, "progressions": result}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 # --- Serve static frontend files ---
 
 FRONTEND_DIR = Path(__file__).parent.parent / "frontend"
@@ -992,6 +1065,38 @@ REFERENCE_DIR = Path(__file__).parent.parent / "reference"
 def health_check():
     """Health check endpoint for uptime monitors."""
     return {"status": "ok"}
+
+
+# --- PWA files (must be served from root scope) ---
+
+@app.get("/manifest.json")
+def serve_manifest():
+    """Serve PWA manifest from root scope."""
+    return FileResponse(FRONTEND_DIR / "manifest.json", media_type="application/manifest+json")
+
+
+@app.get("/sw.js")
+def serve_sw():
+    """Serve service worker from root scope."""
+    return FileResponse(
+        FRONTEND_DIR / "sw.js",
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Service-Worker-Allowed": "/"},
+    )
+
+
+@app.get("/icons/{filename}")
+def serve_icon(filename: str):
+    """Serve PWA icons."""
+    icon_path = FRONTEND_DIR / "icons" / filename
+    if not icon_path.exists():
+        raise HTTPException(status_code=404, detail="Icon not found")
+    content_type = "image/png"
+    if filename.endswith(".svg"):
+        content_type = "image/svg+xml"
+    elif filename.endswith(".ico"):
+        content_type = "image/x-icon"
+    return FileResponse(icon_path, media_type=content_type)
 
 
 @app.get("/")

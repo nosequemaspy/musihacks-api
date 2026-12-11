@@ -330,6 +330,7 @@
     HarmonyTools.init();
     Composer.init();
     Chordify.init();
+    Guitar.init();
 
     // --- UI Elements ---
     const btnRecord = document.getElementById('btnRecord');
@@ -410,6 +411,10 @@
         // Refresh home stats when switching to home
         if (targetId === 'tab-home') {
             updateHomeStats();
+        }
+        // Render guitar dashboard when switching to guitar tab
+        if (targetId === 'tab-guitarra') {
+            Guitar.renderDashboard();
         }
     }
 

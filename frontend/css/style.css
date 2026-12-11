@@ -7491,3 +7491,553 @@ footer {
         margin-top: 6px;
     }
 }
+
+/* ============================================================
+   GUITAR MODULE STYLES
+   ============================================================ */
+
+/* Hub card teal variant */
+.hub-card--teal {
+    border-left: 4px solid #2dd4bf;
+}
+.hub-card--teal:hover {
+    box-shadow: 0 0 15px rgba(45, 212, 191, 0.2);
+}
+
+/* SVG Fretboard */
+.guitar-fretboard {
+    display: block;
+}
+.guitar-fretboard .fret-nut {
+    stroke: #e6edf3;
+    stroke-width: 2.5;
+}
+.guitar-fretboard .fret-line {
+    stroke: #484f58;
+    stroke-width: 1;
+}
+.guitar-fretboard .string-line {
+    stroke: #8b949e;
+    stroke-width: 1;
+}
+.guitar-fretboard .dot-root {
+    fill: #e94560;
+    stroke: #ff6b81;
+    stroke-width: 1;
+}
+.guitar-fretboard .dot-note {
+    fill: #58a6ff;
+    stroke: #79b8ff;
+    stroke-width: 1;
+}
+.guitar-fretboard .dot-label {
+    fill: #fff;
+    font-weight: 600;
+    pointer-events: none;
+}
+.guitar-fretboard .muted-x {
+    fill: #8b949e;
+    font-weight: 700;
+}
+
+/* Guitar Navigation Grid */
+.guitar-nav-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+    margin: 20px 0;
+}
+.guitar-nav-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    transition: border-color 0.15s, box-shadow 0.15s;
+    font-family: inherit;
+    font-size: 0.95rem;
+}
+.guitar-nav-card:hover {
+    border-color: #2dd4bf;
+    box-shadow: 0 0 10px rgba(45, 212, 191, 0.15);
+}
+.guitar-nav-card strong {
+    display: block;
+    margin-bottom: 2px;
+}
+.guitar-nav-card small {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+.guitar-nav-icon {
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+.guitar-nav-card--explorer { border-left: 3px solid #58a6ff; }
+.guitar-nav-card--dannylux { border-left: 3px solid #2dd4bf; }
+.guitar-nav-card--songs { border-left: 3px solid #d29922; }
+.guitar-nav-card--lessons { border-left: 3px solid #3fb950; }
+
+/* Guitar back button */
+.guitar-back {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 6px 12px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 0.85rem;
+    margin-bottom: 12px;
+    font-family: inherit;
+}
+.guitar-back:hover { color: var(--text); border-color: var(--text-muted); }
+
+/* Guitar select */
+.guitar-select, .guitar-key-select {
+    background: var(--bg-surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 0.85rem;
+    font-family: inherit;
+}
+
+/* Voicing Explorer Controls */
+.voicing-explorer-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    padding: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+}
+.voicing-explorer-controls label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+/* Voicing Cards */
+.voicing-results {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.voicing-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    min-width: 180px;
+    max-width: 220px;
+}
+.voicing-card--base {
+    border-color: #2dd4bf;
+    box-shadow: 0 0 8px rgba(45, 212, 191, 0.1);
+}
+.voicing-card-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+.voicing-symbol {
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+.voicing-family-tag {
+    font-size: 0.7rem;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-weight: 600;
+}
+.voicing-family-tag--R6 { background: rgba(233, 69, 96, 0.2); color: #ff6b81; }
+.voicing-family-tag--R5 { background: rgba(88, 166, 255, 0.2); color: #79b8ff; }
+.voicing-family-tag--R4 { background: rgba(63, 185, 80, 0.2); color: #56d364; }
+.voicing-base-badge {
+    font-size: 0.65rem;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: rgba(45, 212, 191, 0.2);
+    color: #2dd4bf;
+    font-weight: 700;
+}
+.voicing-card-info {
+    margin-top: 6px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.voicing-label { font-style: italic; }
+.voicing-frets-text { font-family: monospace; }
+.voicing-notes { color: var(--text-dim); }
+
+/* Voicing alternatives */
+.voicing-alt-header { margin: 12px 0 8px; }
+.voicing-toggle-alts {
+    font-family: inherit;
+    color: #2dd4bf;
+    background: none;
+    border: 1px solid rgba(45, 212, 191, 0.3);
+    border-radius: 4px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-size: 0.8rem;
+}
+.voicing-toggle-alts:hover { background: rgba(45, 212, 191, 0.1); }
+.voicing-alt-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.voicing-alt-container.hidden { display: none; }
+
+/* DannyLux Section */
+.dannylux-section {
+    margin-top: 24px;
+    padding: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+}
+.dannylux-section h3 {
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.dannylux-controls {
+    margin-bottom: 16px;
+}
+.dannylux-progression {
+    padding: 12px;
+    margin-bottom: 12px;
+    background: var(--bg-light);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+.dannylux-progression--full {
+    padding: 16px;
+}
+.dannylux-prog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+}
+.dannylux-desc {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 8px;
+}
+.dannylux-chord-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 4px 0;
+}
+.dannylux-chord-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 8px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    min-width: 70px;
+    flex-shrink: 0;
+}
+.dannylux-chord-card--full {
+    min-width: 110px;
+    padding: 8px 10px;
+}
+.dannylux-numeral {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+}
+.dannylux-symbol {
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+.dannylux-diagram {
+    margin-top: 4px;
+}
+.dannylux-chord-info {
+    margin-top: 4px;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+}
+.dannylux-arrow {
+    color: var(--text-dim);
+    font-size: 1.2rem;
+    flex-shrink: 0;
+}
+
+/* Home DannyLux preview */
+.dannylux-home-preview {
+    padding: 8px 0;
+}
+.dannylux-home-prog {
+    padding: 6px 0;
+    font-size: 0.85rem;
+    border-bottom: 1px solid var(--border);
+}
+.dannylux-home-prog:last-child { border-bottom: none; }
+
+/* Song Map */
+.song-map-header {
+    margin-bottom: 16px;
+}
+.song-map-section {
+    margin-bottom: 20px;
+    padding: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+.song-section-title {
+    font-size: 1rem;
+    margin-bottom: 10px;
+    color: #2dd4bf;
+}
+.song-chords-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.song-map-chord {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+    min-width: 100px;
+}
+.song-map-chord:hover {
+    border-color: #58a6ff;
+}
+.song-chord-symbol {
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 2px;
+}
+.song-chord-family {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+}
+.song-chord-diagram { margin-top: 4px; }
+.song-chord-info {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    font-family: monospace;
+    margin-top: 4px;
+}
+
+/* Chord alternatives panel */
+.chord-alternatives-panel {
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+    background: var(--bg-light);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+.chord-alternatives-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+.chord-alt-mini {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 0.75rem;
+    gap: 4px;
+}
+
+/* Lessons Grid */
+.guitar-lessons-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+}
+.guitar-lesson-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.9rem;
+    transition: border-color 0.15s;
+}
+.guitar-lesson-card:hover { border-color: #3fb950; }
+.guitar-lesson-card--completed { opacity: 0.7; }
+.guitar-lesson-card strong { display: block; margin-bottom: 2px; }
+.guitar-lesson-card small { color: var(--text-muted); font-size: 0.8rem; }
+.guitar-lesson-num {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(63, 185, 80, 0.15);
+    color: #3fb950;
+    border-radius: 50%;
+    font-weight: 700;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}
+.guitar-lesson-check {
+    color: #3fb950;
+    font-size: 1.2rem;
+    margin-left: auto;
+}
+
+/* Lesson body */
+.guitar-lesson-body {
+    padding: 16px 0;
+    line-height: 1.6;
+}
+.guitar-lesson-body h3 { margin-bottom: 8px; }
+.guitar-lesson-body h4 { margin-top: 16px; margin-bottom: 6px; color: #2dd4bf; }
+.guitar-lesson-body ul { margin-left: 20px; margin-bottom: 8px; }
+.guitar-lesson-body li { margin-bottom: 4px; }
+.guitar-lesson-body p { margin-bottom: 8px; }
+.guitar-lesson-actions { margin-top: 16px; }
+
+.lesson-example {
+    padding: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin: 10px 0;
+    font-size: 0.9rem;
+}
+.lesson-example code {
+    background: var(--bg-surface);
+    padding: 2px 6px;
+    border-radius: 3px;
+}
+
+/* Guitar Quiz */
+.guitar-quiz {
+    margin-top: 16px;
+    padding: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+.guitar-quiz h4 { margin-bottom: 12px; }
+.guitar-quiz-question {
+    margin-bottom: 12px;
+}
+.guitar-quiz-question p { margin-bottom: 6px; }
+.guitar-quiz-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.guitar-quiz-btn {
+    font-family: inherit;
+    transition: background 0.15s;
+}
+.guitar-quiz-btn.quiz-correct {
+    background: rgba(63, 185, 80, 0.3) !important;
+    border-color: #3fb950 !important;
+    color: #3fb950 !important;
+}
+.guitar-quiz-btn.quiz-wrong {
+    background: rgba(248, 81, 73, 0.3) !important;
+    border-color: #f85149 !important;
+    color: #f85149 !important;
+}
+
+/* Voicing substitutions */
+.voicing-substitutions { margin-top: 16px; }
+
+/* Utility */
+.text-muted { color: var(--text-muted); font-size: 0.85rem; }
+
+/* === PWA Install Banner === */
+.pwa-install-banner {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 9999;
+    background: var(--bg-card);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.4);
+    padding: 12px 16px;
+    animation: slideUp 0.3s ease;
+}
+@keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+}
+.pwa-install-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 600px;
+    margin: 0 auto;
+}
+.pwa-install-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    flex-shrink: 0;
+}
+.pwa-install-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.pwa-install-text strong {
+    color: var(--text);
+    font-size: 0.95rem;
+}
+.pwa-install-text span {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+.pwa-install-close {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 1.4rem;
+    cursor: pointer;
+    padding: 4px 8px;
+    line-height: 1;
+}
+.pwa-install-close:hover {
+    color: var(--text);
+}

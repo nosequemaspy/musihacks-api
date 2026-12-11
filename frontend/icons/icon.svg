@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141926"/>
+      <stop offset="100%" stop-color="#0d1117"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff6b81"/>
+      <stop offset="100%" stop-color="#e94560"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#58a6ff"/>
+      <stop offset="100%" stop-color="#388bfd"/>
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <!-- Background -->
+  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
+  <!-- Subtle ring -->
+  <circle cx="256" cy="240" r="155" fill="none" stroke="#58a6ff" stroke-width="1.5" opacity="0.15"/>
+  <!-- Piano keys (3 white + 2 black) -->
+  <g transform="translate(148, 170)">
+    <!-- White keys -->
+    <rect x="0" y="0" width="52" height="140" rx="6" fill="#e8e8e8" stroke="#999" stroke-width="1"/>
+    <rect x="62" y="0" width="52" height="140" rx="6" fill="#e8e8e8" stroke="#999" stroke-width="1"/>
+    <rect x="124" y="0" width="52" height="140" rx="6" fill="#e8e8e8" stroke="#999" stroke-width="1"/>
+    <!-- Accent glow on middle key -->
+    <rect x="62" y="90" width="52" height="44" rx="4" fill="url(#accent)" opacity="0.35"/>
+    <!-- Black keys -->
+    <rect x="34" y="0" width="34" height="88" rx="5" fill="#1c2333"/>
+    <rect x="106" y="0" width="34" height="88" rx="5" fill="#1c2333"/>
+    <!-- Black key shine -->
+    <rect x="36" y="2" width="30" height="12" rx="4" fill="#2d3548" opacity="0.6"/>
+    <rect x="108" y="2" width="30" height="12" rx="4" fill="#2d3548" opacity="0.6"/>
+  </g>
+  <!-- Musical note (eighth note) floating top-right -->
+  <g transform="translate(330, 130)" filter="url(#glow)">
+    <ellipse cx="0" cy="0" rx="18" ry="14" transform="rotate(-20)" fill="url(#accent)"/>
+    <rect x="14" y="-68" width="5" height="70" rx="2" fill="url(#accent)"/>
+    <path d="M19,-68 Q38,-78 32,-50" stroke="url(#accent)" stroke-width="5" fill="none" stroke-linecap="round"/>
+  </g>
+  <!-- Small note bottom-left -->
+  <g transform="translate(145, 340)" opacity="0.6">
+    <ellipse cx="0" cy="0" rx="11" ry="8" transform="rotate(-15)" fill="url(#blue)"/>
+    <rect x="9" y="-40" width="3.5" height="42" rx="1.5" fill="url(#blue)"/>
+  </g>
+  <!-- "MH" text -->
+  <text x="256" y="430" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="72" fill="url(#accent)" letter-spacing="-2">MH</text>
+  <!-- Subtle bottom line -->
+  <rect x="180" y="445" width="152" height="2" rx="1" fill="#58a6ff" opacity="0.3"/>
+</svg>
