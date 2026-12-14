@@ -702,171 +702,220 @@ const Guitar = (() => {
     // ============================================================
 
     let formasStyles = [];
-    let formasCurrentStyle = null;
-    let formasCurrentQuality = null;
+    let formasCurrentFilter = 'todos'; // 'todos' | styleId
     let formasCurrentRoot = 'D';
+    const CHROMATIC_FROM_D = ['D','Eb','E','F','F#','G','Ab','A','Bb','B','C','Db'];
 
     async function renderFormasView() {
         currentView = 'formas';
         container.innerHTML = `
             <button class="btn-back guitar-back">&larr; Dashboard</button>
             <h2>Formas Predeterminadas</h2>
-            <p class="tool-desc">Formas de acordes organizadas por estilo musical. Selecciona un estilo para ver las formas disponibles.</p>
-            <div class="formas-style-tabs" id="formas-style-tabs"></div>
-            <div id="formas-content"></div>
+            <div class="formas-root-bar" id="formas-root-bar"></div>
+            <div class="formas-filter-bar" id="formas-filter-bar"></div>
+            <div id="formas-content"><p class="text-muted">Cargando estilos...</p></div>
         `;
         container.querySelector('.guitar-back').addEventListener('click', renderDashboard);
+
+        // Render root bar
+        const rootBar = document.getElementById('formas-root-bar');
+        CHROMATIC_FROM_D.forEach(note => {
+            const btn = document.createElement('button');
+            btn.className = 'formas-root-btn' + (formasCurrentRoot === note ? ' formas-root-btn--active' : '');
+            btn.textContent = note;
+            btn.addEventListener('click', () => {
+                formasCurrentRoot = note;
+                rootBar.querySelectorAll('.formas-root-btn').forEach(b =>
+                    b.classList.toggle('formas-root-btn--active', b.textContent === note));
+                loadFormasContent();
+            });
+            rootBar.appendChild(btn);
+        });
 
         try {
             const resp = await fetch('/api/guitarra/formas/estilos');
             formasStyles = await resp.json();
-            renderFormasStyleTabs();
-            if (formasStyles.length > 0) {
-                selectFormasStyle(formasCurrentStyle || formasStyles[0].id);
-            }
+            renderFormasFilterBar();
+            loadFormasContent();
         } catch (e) {
             document.getElementById('formas-content').innerHTML = '<p class="text-muted">Error al cargar estilos.</p>';
         }
     }
 
-    function renderFormasStyleTabs() {
-        const tabsContainer = document.getElementById('formas-style-tabs');
-        if (!tabsContainer) return;
-        tabsContainer.innerHTML = '';
+    function renderFormasFilterBar() {
+        const bar = document.getElementById('formas-filter-bar');
+        if (!bar) return;
+        bar.innerHTML = '';
+
+        // "Todos" pill
+        const allBtn = document.createElement('button');
+        allBtn.className = 'formas-filter-btn' + (formasCurrentFilter === 'todos' ? ' formas-filter-btn--active' : '');
+        allBtn.textContent = 'Todos';
+        allBtn.addEventListener('click', () => selectFormasFilter('todos'));
+        bar.appendChild(allBtn);
 
         formasStyles.forEach(style => {
-            const tab = document.createElement('button');
-            tab.className = 'formas-style-tab' + (formasCurrentStyle === style.id ? ' formas-style-tab--active' : '');
-            tab.textContent = style.name;
-            tab.title = style.description;
-            tab.addEventListener('click', () => selectFormasStyle(style.id));
-            tabsContainer.appendChild(tab);
+            const btn = document.createElement('button');
+            btn.className = 'formas-filter-btn' + (formasCurrentFilter === style.id ? ' formas-filter-btn--active' : '');
+            btn.textContent = style.name;
+            btn.title = style.description;
+            btn.addEventListener('click', () => selectFormasFilter(style.id));
+            bar.appendChild(btn);
         });
     }
 
-    function selectFormasStyle(styleId) {
-        formasCurrentStyle = styleId;
-        formasCurrentQuality = null;
-        // Update tab active state
-        document.querySelectorAll('.formas-style-tab').forEach(tab => {
-            tab.classList.toggle('formas-style-tab--active', tab.textContent ===
-                (formasStyles.find(s => s.id === styleId) || {}).name);
+    function selectFormasFilter(filter) {
+        formasCurrentFilter = filter;
+        document.querySelectorAll('.formas-filter-btn').forEach((btn, i) => {
+            const isActive = (filter === 'todos' && i === 0) ||
+                (filter !== 'todos' && btn.textContent === (formasStyles.find(s => s.id === filter) || {}).name);
+            btn.classList.toggle('formas-filter-btn--active', isActive);
         });
-        renderFormasStyleContent();
+        loadFormasContent();
     }
 
-    function renderFormasStyleContent() {
+    function flattenQualities(qualitiesObj) {
+        const flat = [];
+        for (const [quality, shapes] of Object.entries(qualitiesObj)) {
+            shapes.forEach(shape => flat.push({ ...shape, quality }));
+        }
+        return flat;
+    }
+
+    async function loadFormasContent() {
         const content = document.getElementById('formas-content');
         if (!content) return;
+        content.innerHTML = '<p class="text-muted">Cargando formas...</p>';
 
-        const style = formasStyles.find(s => s.id === formasCurrentStyle);
-        if (!style) return;
-
-        const artistsHtml = style.artists && style.artists.length > 0
-            ? `<p class="formas-artists">${style.artists.join(', ')}</p>`
-            : '';
-
-        content.innerHTML = `
-            <div class="formas-style-info">
-                <p class="formas-style-desc">${style.description}</p>
-                ${artistsHtml}
-            </div>
-            <div class="formas-root-selector">
-                <label>Ra&iacute;z: <select id="formas-root" class="guitar-select">
-                </select></label>
-            </div>
-            <div class="formas-quality-grid" id="formas-quality-grid"></div>
-            <div class="formas-shapes-grid" id="formas-shapes-grid"></div>
-        `;
-
-        // Populate root selector
-        const rootSelect = content.querySelector('#formas-root');
-        const keys = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
-        keys.forEach(k => {
-            const opt = document.createElement('option');
-            opt.value = k;
-            opt.textContent = k;
-            rootSelect.appendChild(opt);
-        });
-        rootSelect.value = formasCurrentRoot;
-        rootSelect.addEventListener('change', () => {
-            formasCurrentRoot = rootSelect.value;
-            if (formasCurrentQuality) {
-                loadFormasShapes();
+        try {
+            if (formasCurrentFilter === 'todos') {
+                // Fetch all styles in parallel
+                const promises = formasStyles.map(style =>
+                    fetch(`/api/guitarra/formas/${encodeURIComponent(style.id)}?root=${encodeURIComponent(formasCurrentRoot)}`)
+                        .then(r => r.json())
+                );
+                const allData = await Promise.all(promises);
+                renderFormasTodosView(content, allData);
+            } else {
+                const resp = await fetch(`/api/guitarra/formas/${encodeURIComponent(formasCurrentFilter)}?root=${encodeURIComponent(formasCurrentRoot)}`);
+                const data = await resp.json();
+                const styleInfo = formasStyles.find(s => s.id === formasCurrentFilter);
+                renderFormasSingleView(content, data, styleInfo);
             }
-        });
-
-        // Render quality buttons
-        const qualityGrid = document.getElementById('formas-quality-grid');
-        (style.qualities || []).forEach(q => {
-            const btn = document.createElement('button');
-            btn.className = 'formas-quality-btn' + (formasCurrentQuality === q ? ' formas-quality-btn--active' : '');
-            btn.textContent = q;
-            btn.addEventListener('click', () => {
-                formasCurrentQuality = q;
-                qualityGrid.querySelectorAll('.formas-quality-btn').forEach(b =>
-                    b.classList.toggle('formas-quality-btn--active', b.textContent === q));
-                loadFormasShapes();
-            });
-            qualityGrid.appendChild(btn);
-        });
-
-        // Auto-select first quality
-        if (style.qualities && style.qualities.length > 0 && !formasCurrentQuality) {
-            formasCurrentQuality = style.qualities[0];
-            const firstBtn = qualityGrid.querySelector('.formas-quality-btn');
-            if (firstBtn) firstBtn.classList.add('formas-quality-btn--active');
-            loadFormasShapes();
+        } catch (e) {
+            content.innerHTML = '<p class="text-muted">Error al cargar formas.</p>';
         }
     }
 
-    async function loadFormasShapes() {
-        const grid = document.getElementById('formas-shapes-grid');
-        if (!grid) return;
-        grid.innerHTML = '<p class="text-muted">Cargando formas...</p>';
+    function renderFormasTodosView(container, allData) {
+        container.innerHTML = '';
+        let totalCount = 0;
 
-        try {
-            let url = `/api/guitarra/formas/${encodeURIComponent(formasCurrentStyle)}?quality=${encodeURIComponent(formasCurrentQuality)}`;
-            if (formasCurrentRoot) {
-                url += `&root=${encodeURIComponent(formasCurrentRoot)}`;
-            }
-            const resp = await fetch(url);
-            const data = await resp.json();
-            grid.innerHTML = '';
+        allData.forEach((data, idx) => {
+            const style = formasStyles[idx];
+            const shapes = flattenQualities(data.qualities || {});
+            totalCount += shapes.length;
 
-            const shapes = data.qualities[formasCurrentQuality] || [];
-            if (shapes.length === 0) {
-                grid.innerHTML = '<p class="text-muted">No hay formas para esta calidad.</p>';
-                return;
-            }
+            const section = document.createElement('div');
+            section.className = 'formas-section';
 
-            shapes.forEach(shape => {
-                const card = document.createElement('div');
-                card.className = 'formas-shape-card';
-
-                const rootLabel = shape.root ? ` (${shape.root})` : '';
-                const movableTag = shape.movable ? '<span class="formas-movable-tag">movible</span>' : '';
-
-                card.innerHTML = `
-                    <div class="formas-shape-header">
-                        <span class="formas-shape-name">${shape.name}${rootLabel}</span>
-                        ${movableTag}
-                    </div>
-                    <div class="formas-shape-diagram"></div>
-                    <div class="formas-shape-info">
-                        <span class="formas-shape-frets">${formatFrets(shape.frets)}</span>
-                        <span class="formas-shape-position">${shape.position}</span>
-                    </div>
-                `;
-
-                const diagContainer = card.querySelector('.formas-shape-diagram');
-                renderFretboard(diagContainer, shape.frets, {});
-
-                grid.appendChild(card);
+            const header = document.createElement('div');
+            header.className = 'formas-section-header';
+            header.innerHTML = `
+                <span class="formas-section-title">${style.name}</span>
+                <span class="formas-section-count">${shapes.length} formas</span>
+                <span class="formas-section-toggle">&#9662;</span>
+            `;
+            header.addEventListener('click', () => {
+                section.classList.toggle('formas-section--collapsed');
             });
-        } catch (e) {
-            grid.innerHTML = '<p class="text-muted">Error al cargar formas.</p>';
+
+            const body = document.createElement('div');
+            body.className = 'formas-section-body';
+
+            if (style.artists && style.artists.length > 0) {
+                const artists = document.createElement('p');
+                artists.className = 'formas-artists';
+                artists.textContent = style.artists.join(', ');
+                body.appendChild(artists);
+            }
+
+            const grid = document.createElement('div');
+            grid.className = 'formas-shapes-grid';
+            shapes.forEach(shape => {
+                grid.appendChild(createFormasShapeCard(shape, shape.quality, style.name, true));
+            });
+            body.appendChild(grid);
+
+            section.appendChild(header);
+            section.appendChild(body);
+            container.appendChild(section);
+        });
+
+        // Prepend total count
+        const summary = document.createElement('p');
+        summary.className = 'formas-total-count';
+        summary.textContent = `${totalCount} formas en ${formasStyles.length} estilos`;
+        container.prepend(summary);
+    }
+
+    function renderFormasSingleView(container, data, styleInfo) {
+        container.innerHTML = '';
+
+        const info = document.createElement('div');
+        info.className = 'formas-style-info';
+        info.innerHTML = `<p class="formas-style-desc">${data.description || styleInfo.description}</p>`;
+        if (data.artists && data.artists.length > 0) {
+            info.innerHTML += `<p class="formas-artists">${data.artists.join(', ')}</p>`;
         }
+        container.appendChild(info);
+
+        const shapes = flattenQualities(data.qualities || {});
+        if (shapes.length === 0) {
+            container.innerHTML += '<p class="text-muted">No hay formas para este estilo.</p>';
+            return;
+        }
+
+        const count = document.createElement('p');
+        count.className = 'formas-total-count';
+        count.textContent = `${shapes.length} formas`;
+        container.appendChild(count);
+
+        const grid = document.createElement('div');
+        grid.className = 'formas-shapes-grid';
+        shapes.forEach(shape => {
+            grid.appendChild(createFormasShapeCard(shape, shape.quality, styleInfo.name, false));
+        });
+        container.appendChild(grid);
+    }
+
+    function createFormasShapeCard(shape, quality, styleName, showStyleTag) {
+        const card = document.createElement('div');
+        card.className = 'formas-shape-card';
+
+        const rootLabel = shape.root ? ` (${shape.root})` : '';
+        const qualityTag = `<span class="formas-quality-tag">${quality}</span>`;
+        const styleTag = showStyleTag ? `<span class="formas-style-origin-tag">${styleName}</span>` : '';
+        const movableTag = shape.movable ? '<span class="formas-movable-tag">movible</span>' : '';
+
+        card.innerHTML = `
+            <div class="formas-shape-header">
+                <span class="formas-shape-name">${shape.name}${rootLabel}</span>
+                ${qualityTag}
+                ${styleTag}
+                ${movableTag}
+            </div>
+            <div class="formas-shape-diagram"></div>
+            <div class="formas-shape-info">
+                <span class="formas-shape-frets">${formatFrets(shape.frets)}</span>
+                <span class="formas-shape-position">${shape.position}</span>
+            </div>
+        `;
+
+        const diagContainer = card.querySelector('.formas-shape-diagram');
+        renderFretboard(diagContainer, shape.frets, {});
+
+        return card;
     }
 
 
