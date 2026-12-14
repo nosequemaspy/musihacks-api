@@ -8,3 +8,4 @@ from .harmony import *
 from .advanced_harmony import *
 from .cinematic_harmony import *
 from .guitar import *
+from .reharmonizer import *

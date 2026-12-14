@@ -331,6 +331,7 @@
     Composer.init();
     Chordify.init();
     Guitar.init();
+    Reharmonizer.init();
 
     // --- UI Elements ---
     const btnRecord = document.getElementById('btnRecord');

@@ -246,6 +246,110 @@ CINEMATIC_PROGRESSIONS = {
             },
         ],
     },
+    "laufey": {
+        "label": "Laufey / Jazz-Pop Íntimo",
+        "description": (
+            "Laufey fusiona jazz standards con pop intimista y bossa nova. "
+            "Su armonia se basa en ii-V-I con extensiones lujosas (maj9, 6/9, 13), "
+            "sustituciones de tritono, cadencias backdoor (bVII7→Imaj7), "
+            "intercambio modal suave (iv, bVI), y resoluciones deceptivas. "
+            "Todo con una estetica delicada y romantica."
+        ),
+        "techniques": [
+            "ii-V-I como esqueleto armonico, con extensiones (m9, 13, maj9)",
+            "Sustituciones de tritono sobre dominantes (Db7 en vez de G7 en C)",
+            "Cadencia backdoor: bVII7 → Imaj7 como alternativa suave al V-I",
+            "Intercambio modal: iv menor y bVI para color melancolico",
+            "Acordes 6/9 y maj9 sobre la tonica para dulzura",
+            "Cromatismo en el bajo (descenso por semitonos entre acordes)",
+            "Cadencias deceptivas: V7 → vi o V7 → bVI para sorpresa emocional",
+            "Influencia bossa nova: ritmo sincopado, voicings con 9nas",
+            "Dim7 de paso cromatico entre acordes diatonicos",
+        ],
+        "progressions": [
+            {
+                "name": "Laufey Classic (From The Start)",
+                "numerals": ["Imaj7", "vi7", "ii9", "V13"],
+                "degrees": [(0, "major7"), (5, "minor7"), (1, "minor9"), (4, "dominant13")],
+                "description": "El ciclo jazz-pop por excelencia de Laufey. Suave y romantico con extensiones.",
+                "usage": "Versos y temas principales, melodias intimas",
+                "examples": [
+                    {"title": "From The Start", "source": "Laufey"},
+                    {"title": "Letter To My 13 Year Old Self", "source": "Laufey"},
+                ],
+            },
+            {
+                "name": "Valentine ii-V-I",
+                "numerals": ["ii7", "V7", "Imaj9", "vi7"],
+                "degrees": [(1, "minor7"), (4, "dominant7"), (0, "major9"), (5, "minor7")],
+                "description": "ii-V-I clasico con resolucion a maj9 y giro a vi. Elegante y sentimental.",
+                "usage": "Coros, puentes, momentos de resolucion emotiva",
+                "examples": [
+                    {"title": "Valentine", "source": "Laufey"},
+                ],
+            },
+            {
+                "name": "Bewitched (Tritone Sub)",
+                "numerals": ["Imaj7", "bII7", "ii7", "V7"],
+                "degrees": [(0, "major7"), (-1, "dominant7"), (1, "minor7"), (4, "dominant7")],
+                "description": "Sustitucion de tritono (bII7) crea cromatismo descendente hacia ii. Magico y sofisticado.",
+                "usage": "Introducciones, puentes, transiciones cromaticas",
+                "examples": [
+                    {"title": "Bewitched", "source": "Laufey"},
+                ],
+            },
+            {
+                "name": "Backdoor Jazz-Pop",
+                "numerals": ["IVmaj7", "iv7", "bVII7", "Imaj7"],
+                "degrees": [(3, "major7"), (3, "minor7"), (-2, "dominant7"), (0, "major7")],
+                "description": "IV mayor a iv menor (intercambio modal) seguido de cadencia backdoor (bVII7→I). Sorprendente y dulce.",
+                "usage": "Finales de seccion, momentos de resolucion inesperada",
+                "examples": [
+                    {"title": "Everything I Know About Love", "source": "Laufey"},
+                ],
+            },
+            {
+                "name": "Bossa Nova Laufey",
+                "numerals": ["Imaj9", "ii9", "iii7", "bIIImaj7", "ii7", "V7"],
+                "degrees": [(0, "major9"), (1, "minor9"), (2, "minor7"), (3, "major7"), (1, "minor7"), (4, "dominant7")],
+                "description": "Influencia bossa con cromatismo (iii→bIII) y cadencia ii-V. Calido y sincopado.",
+                "usage": "Versos con groove bossa, secciones ritmicas suaves",
+                "examples": [
+                    {"title": "Dreamer", "source": "Laufey"},
+                ],
+            },
+            {
+                "name": "Cadencia Deceptiva Romantica",
+                "numerals": ["ii7", "V7", "vi7", "IVmaj7"],
+                "degrees": [(1, "minor7"), (4, "dominant7"), (5, "minor7"), (3, "major7")],
+                "description": "El V7 resuelve a vi en vez de I (deceptiva), seguido de IVmaj7. Sorpresa melancolica.",
+                "usage": "Pre-coros, momentos de giro emocional",
+                "examples": [
+                    {"title": "Falling Behind", "source": "Laufey"},
+                ],
+            },
+            {
+                "name": "Menor Intimo (Laufey Ballad)",
+                "numerals": ["i7", "bVImaj7", "ii7b5", "V7"],
+                "degrees": [(0, "minor7"), (-3, "major7"), (1, "half_diminished7"), (4, "dominant7")],
+                "description": "Balada en menor con bVImaj7 y ii semi-disminuido. Oscuro pero tierno.",
+                "usage": "Puentes emotivos, versos en tonalidad menor",
+                "examples": [
+                    {"title": "Goddess", "source": "Laufey"},
+                ],
+            },
+            {
+                "name": "Plagal Jazz (Laufey Outro)",
+                "numerals": ["IVmaj7", "iv6", "Imaj9"],
+                "degrees": [(3, "major7"), (3, "minor6"), (0, "major9")],
+                "description": "Cadencia plagal jazz: IV mayor a iv menor (con 6ta) a I con 9na. Final suave y agridulce.",
+                "usage": "Outros, finales de cancion, codas",
+                "examples": [
+                    {"title": "Best Friend", "source": "Laufey"},
+                ],
+            },
+        ],
+    },
     "cinematic": {
         "label": "Cinematico General / Banda Sonora",
         "description": (
@@ -1064,6 +1168,66 @@ COMPOSITION_GUIDES = {
             {"title": "One-Winged Angel", "source": "Final Fantasy VII", "lesson": "Menor cromatico, ostinato, orquestacion masiva"},
             {"title": "Eyes On Me", "source": "Final Fantasy VIII", "lesson": "Balada pop con ii-V-I y tensiones de jazz"},
             {"title": "Prelude", "source": "Final Fantasy (serie)", "lesson": "Arpegio diatonico ascendente/descendente"},
+        ],
+    },
+    "laufey": {
+        "title": "Composicion estilo Laufey / Jazz-Pop Intimo",
+        "overview": (
+            "Laufey combina la sofisticacion armonica del jazz con la accesibilidad del pop. "
+            "Su musica es intima, romantica, y vocalmente centrada, usando extensiones de jazz "
+            "(maj9, 6/9, 13) sobre estructuras de cancion pop. La influencia de bossa nova, "
+            "Chet Baker, y los standards de jazz se mezcla con letras modernas y produccion minimal."
+        ),
+        "harmonic_palette": [
+            "Imaj7, Imaj9, I6/9 como tonicas ricas (nunca triadas simples)",
+            "ii7-V7-I como motor armonico principal",
+            "Sustituciones de tritono (bII7 reemplaza V7) para cromatismo",
+            "Cadencia backdoor: bVII7 → Imaj7 (alternativa suave al V-I)",
+            "Intercambio modal: iv menor, bVI, bVII del menor paralelo",
+            "Acordes disminuidos de paso (entre I y ii, o IV y V)",
+            "Dominantes secundarios con extensiones (V7/ii, V7/vi)",
+            "Cadencias deceptivas: V7 → vi o V7 → bVI para sorpresa emocional",
+        ],
+        "melody_tips": [
+            "Melodias vocales que fluyen por grado conjunto con saltos expresivos ocasionales",
+            "Usar tensiones del acorde como notas melodicas (9na, 13na)",
+            "Anticipaciones y retardos: llegar a la nota del acorde un poco antes o despues del cambio",
+            "Cantar sobre la 3ra y 7ma de los acordes (guide tones) para conexion armonica",
+            "Melodias conversacionales: como si contaras una historia, natural e intima",
+            "Ornamentacion sutil: mordentes, appogiaturas, slides entre notas",
+            "Rango vocal comodo: no forzar extremos, la intimidad esta en el medio",
+        ],
+        "rhythm_tips": [
+            "Influencia bossa nova: patron ritmico sincopado en la guitarra o piano",
+            "Swing ligero (no de big band, sino suave y conversacional)",
+            "Tempo moderado (90-120 BPM) para mantener intimidad",
+            "Rubato en momentos emotivos: ralentizar en cadencias",
+            "Corcheas con swing suave, no rigidamente rectas ni completamente swing",
+            "Dejar respiros entre frases melodicas (no llenar todo)",
+        ],
+        "voicing_tips": [
+            "Voicings de piano tipo jazz: raiz omitida, 3ra y 7ma como base, agregar extensiones",
+            "Guitarra: voicings con cuerdas abiertas y extensiones (Cmaj9 abierto, etc.)",
+            "Bajo cromatico: movimiento de semitono en el bajo entre acordes",
+            "Mantener voces comunes entre acordes (voice leading suave)",
+            "No duplicar la raiz en el voicing: dejar que el bajo la lleve",
+            "Usar inversiones para crear lineas de bajo melodicas",
+        ],
+        "form_structure": [
+            "Intro: 4 compases con el patron armonico del verso (guitarra o piano solo)",
+            "Verso: ii-V-I con variaciones, melodia conversacional",
+            "Pre-coro: acorde sorpresa (bVImaj7, iv, tritone sub) que genera tension",
+            "Coro: resolucion emotiva, registro vocal un poco mas alto, armonia mas abierta",
+            "Puente: modulacion temporal o cambio de textura (ej: solo strings o voz + piano)",
+            "Outro: cadencia plagal jazz (IVmaj7 → iv → Imaj9), fade o nota sostenida",
+        ],
+        "reference_pieces": [
+            {"title": "From The Start", "source": "Laufey", "lesson": "Ciclo maj7-vi7-ii-V con swing suave y voz intima"},
+            {"title": "Valentine", "source": "Laufey", "lesson": "ii-V-I clasico, melodia sobre guide tones, cadencia deceptiva"},
+            {"title": "Bewitched", "source": "Laufey", "lesson": "Sustituciones de tritono, cromatismo en el bajo, produccion minimal"},
+            {"title": "Everything I Know About Love", "source": "Laufey", "lesson": "Cadencia backdoor, intercambio modal IV-iv"},
+            {"title": "Dreamer", "source": "Laufey", "lesson": "Influencia bossa nova, ritmo sincopado, extensiones de 9na"},
+            {"title": "Falling Behind", "source": "Laufey", "lesson": "Cadencia deceptiva, uso del vi como sorpresa emocional"},
         ],
     },
     "cinematic": {

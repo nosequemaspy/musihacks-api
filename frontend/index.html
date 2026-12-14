@@ -869,6 +869,135 @@
             <button class="btn-back" data-goto="tab-home">&larr; Inicio</button>
             <h2>Herramientas de composici&oacute;n</h2>
 
+            <!-- Reharmonizer -->
+            <section class="compose-tool reharmonizer-section">
+                <h3>Rearmonizaci&oacute;n por estilos</h3>
+                <p class="tool-desc">Ingresa una progresi&oacute;n y obt&eacute;n rearmonizaciones en distintos estilos.</p>
+
+                <!-- Input Controls -->
+                <div class="reharmonizer-controls">
+                    <div class="reharmonizer-key-row">
+                        <label>Tonalidad:
+                            <select id="reharmKey">
+                                <option value="C">C</option><option value="Db">Db</option>
+                                <option value="D">D</option><option value="Eb">Eb</option>
+                                <option value="E">E</option><option value="F">F</option>
+                                <option value="F#">F#</option><option value="G">G</option>
+                                <option value="Ab">Ab</option><option value="A">A</option>
+                                <option value="Bb">Bb</option><option value="B">B</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="reharmonizer-input-row">
+                        <select id="reharmRoot" title="Ra&iacute;z">
+                            <option value="C">C</option><option value="Db">Db</option>
+                            <option value="D">D</option><option value="Eb">Eb</option>
+                            <option value="E">E</option><option value="F">F</option>
+                            <option value="F#">F#</option><option value="G">G</option>
+                            <option value="Ab">Ab</option><option value="A">A</option>
+                            <option value="Bb">Bb</option><option value="B">B</option>
+                        </select>
+                        <select id="reharmQuality" title="Calidad">
+                            <option value="major">Mayor</option>
+                            <option value="minor">Menor</option>
+                            <option value="major7">Maj7</option>
+                            <option value="minor7">m7</option>
+                            <option value="dominant7">7</option>
+                            <option value="diminished">dim</option>
+                            <option value="augmented">aug</option>
+                            <option value="sus2">sus2</option>
+                            <option value="sus4">sus4</option>
+                            <option value="add9">add9</option>
+                            <option value="minor9">m9</option>
+                            <option value="major9">Maj9</option>
+                            <option value="dominant9">9</option>
+                            <option value="6">6</option>
+                            <option value="minor6">m6</option>
+                        </select>
+                        <input type="number" id="reharmBeats" value="4" min="1" max="8" title="Tiempos" style="width:50px;">
+                        <button id="btnReharmAdd" class="btn btn-accent btn-sm">Agregar</button>
+                    </div>
+                </div>
+
+                <!-- Input Timeline -->
+                <div id="reharmTimeline" class="chord-timeline reharmonizer-timeline"></div>
+
+                <!-- Style Tabs -->
+                <div class="reharmonizer-style-tabs">
+                    <button class="reharmonizer-style-btn active" data-style="dannylux">
+                        <strong>DannyLux</strong>
+                        <span>Corridos tumbados, maj7, 9, m6</span>
+                    </button>
+                    <button class="reharmonizer-style-btn" data-style="laufey">
+                        <strong>Laufey</strong>
+                        <span>Jazz-pop, ii-V-I, tritone subs</span>
+                    </button>
+                    <button class="reharmonizer-style-btn" data-style="jazz">
+                        <strong>Jazz</strong>
+                        <span>Cadenas de dominantes, alterados</span>
+                    </button>
+                    <button class="reharmonizer-style-btn" data-style="indie">
+                        <strong>Indie</strong>
+                        <span>Modal interchange, add9, sus</span>
+                    </button>
+                </div>
+
+                <!-- Reharmonize Button -->
+                <button id="btnReharmonize" class="btn btn-accent" disabled>Rearmonizar</button>
+
+                <!-- Results -->
+                <div id="reharmResults" class="reharmonizer-results" style="display:none;">
+                    <div class="reharmonizer-style-info">
+                        <span id="reharmStyleLabel"></span>
+                    </div>
+                    <div class="reharmonizer-comparison">
+                        <div class="reharmonizer-row">
+                            <span class="reharmonizer-row-label">Original</span>
+                            <div id="reharmOriginal" class="chord-timeline"></div>
+                        </div>
+                        <div class="reharmonizer-row">
+                            <span class="reharmonizer-row-label">Rearmonizado</span>
+                            <div id="reharmReharmonized" class="chord-timeline"></div>
+                        </div>
+                        <div id="reharmInsertions" class="reharmonizer-insertions" style="display:none;">
+                            <span class="reharmonizer-row-label">Inserciones sugeridas</span>
+                            <div id="reharmInsertionsList" class="chord-timeline"></div>
+                        </div>
+                    </div>
+                    <div class="reharmonizer-playback">
+                        <button id="btnPlayOriginal" class="btn btn-sm">Reproducir original</button>
+                        <button id="btnPlayReharm" class="btn btn-accent btn-sm">Reproducir rearmonizado</button>
+                    </div>
+                    <!-- Guitar Voicings (DannyLux) -->
+                    <div id="reharmGuitarPanel" class="reharmonizer-guitar" style="display:none;">
+                        <button id="btnReharmGuitar" class="btn btn-sm">Ver voicings de guitarra</button>
+                        <div id="reharmGuitarResults"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Laufey Guide -->
+            <section class="compose-tool reharmonizer-laufey-guide">
+                <h3>Gu&iacute;a de composici&oacute;n: Laufey</h3>
+                <p class="tool-desc">Jazz-pop &iacute;ntimo con extensiones, bossa nova e intercambio modal.</p>
+                <button id="btnLoadLaufeyGuide" class="btn btn-sm">Cargar gu&iacute;a</button>
+                <div id="laufeyGuideContent" style="display:none;"></div>
+                <div class="laufey-progressions-controls" style="display:none;" id="laufeyProgControls">
+                    <label>Progresiones en tonalidad:
+                        <select id="laufeyProgKey">
+                            <option value="C">C</option><option value="Db">Db</option>
+                            <option value="D">D</option><option value="Eb">Eb</option>
+                            <option value="E">E</option><option value="F">F</option>
+                            <option value="F#">F#</option><option value="G">G</option>
+                            <option value="Ab">Ab</option><option value="A">A</option>
+                            <option value="Bb">Bb</option><option value="B">B</option>
+                        </select>
+                    </label>
+                    <button id="btnLoadLaufeyProgs" class="btn btn-accent btn-sm">Cargar progresiones</button>
+                </div>
+                <div id="laufeyProgsContent"></div>
+            </section>
+
             <!-- Musical Notepad -->
             <section class="compose-tool">
                 <h3>Bloc de notas musical</h3>
@@ -957,6 +1086,7 @@
     <script src="/js/composer.js"></script>
     <script src="/js/chordify.js"></script>
     <script src="/js/guitar.js"></script>
+    <script src="/js/reharmonizer.js"></script>
     <script src="/js/app.js"></script>
     <script>
     // Service Worker & PWA Install

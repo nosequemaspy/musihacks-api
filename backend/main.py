@@ -18,6 +18,7 @@ from .theory import notes, intervals, scales, chords, tonality, circle_of_fifths
 from .theory import advanced_harmony
 from .theory import cinematic_harmony
 from .theory import guitar
+from .theory import reharmonizer
 from . import audio_analyzer
 from . import stem_separator
 from . import midi_generator
@@ -81,6 +82,16 @@ class StemDownloadRequest(BaseModel):
     exclude_muted: list[str] | None = None
     trim_start: float | None = None
     trim_end: float | None = None
+
+class ReharmonizeChord(BaseModel):
+    root: str
+    quality: str = "major"
+    beats: int = 4
+
+class ReharmonizeRequest(BaseModel):
+    key: str
+    chords: list[ReharmonizeChord]
+    style: str = "dannylux"
 
 class GuitarIdentifyRequest(BaseModel):
     frets: list[int | None]  # 6 elements
@@ -986,6 +997,33 @@ def api_reference_images():
     return images
 
 
+# --- Reharmonizer Endpoints ---
+
+@app.post("/api/rearmonizar")
+def api_reharmonize(req: ReharmonizeRequest):
+    """Reharmonize a chord progression in a given style."""
+    try:
+        chords_dicts = [{"root": c.root, "quality": c.quality, "beats": c.beats} for c in req.chords]
+        return reharmonizer.reharmonize(req.key, chords_dicts, req.style)
+    except (ValueError, KeyError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/composicion/laufey")
+def api_laufey_guide():
+    """Get Laufey composition guide."""
+    return cinematic_harmony.get_composition_guide("laufey")
+
+
+@app.get("/api/composicion/laufey/progresiones/{key}")
+def api_laufey_progressions(key: str):
+    """Get Laufey progressions realized in a key."""
+    try:
+        return cinematic_harmony.get_cinematic_progressions(key, "laufey")
+    except (ValueError, KeyError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 # --- Guitar / Voicings Endpoints ---
 
 @app.get("/api/guitarra/voicings/{root}/{quality}")
@@ -1051,6 +1089,21 @@ def api_dannylux_progressions(key: str):
     try:
         result = guitar.get_dannylux_progressions(key)
         return {"key": key, "progressions": result}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/guitarra/formas/estilos")
+def api_guitar_preset_styles():
+    """List available preset chord form styles."""
+    return guitar.get_preset_styles()
+
+
+@app.get("/api/guitarra/formas/{style}")
+def api_guitar_preset_shapes(style: str, quality: str = None, root: str = None):
+    """Get preset chord shapes for a style, optionally filtered by quality and transposed to root."""
+    try:
+        return guitar.get_preset_shapes(style, quality, root)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

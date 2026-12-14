@@ -8,7 +8,7 @@ const Guitar = (() => {
     const STORAGE_KEY = 'musihacks_guitar_progress';
     let currentKey = 'D';
     let container = null;
-    let currentView = 'dashboard'; // dashboard, explorer, dannylux, songs, lessons, lesson
+    let currentView = 'dashboard'; // dashboard, explorer, dannylux, songs, lessons, lesson, formas
 
     // ============================================================
     // SVG FRETBOARD RENDERER
@@ -171,6 +171,13 @@ const Guitar = (() => {
                         <small>Voicings exactos por secci&oacute;n</small>
                     </div>
                 </button>
+                <button class="guitar-nav-card guitar-nav-card--formas" data-view="formas">
+                    <span class="guitar-nav-icon">&#127929;</span>
+                    <div>
+                        <strong>Formas Predeterminadas</strong>
+                        <small>Acordes por estilo musical</small>
+                    </div>
+                </button>
                 <button class="guitar-nav-card guitar-nav-card--lessons" data-view="lessons">
                     <span class="guitar-nav-icon">&#128218;</span>
                     <div>
@@ -193,6 +200,7 @@ const Guitar = (() => {
                 if (view === 'explorer') renderVoicingExplorer();
                 else if (view === 'dannylux') renderDannyLuxSection();
                 else if (view === 'songs') renderSongsList();
+                else if (view === 'formas') renderFormasView();
                 else if (view === 'lessons') renderLessonsList();
             });
         });
@@ -685,6 +693,180 @@ const Guitar = (() => {
             panel.appendChild(grid);
         } catch (e) {
             panel.innerHTML = '<p class="text-muted">Error al cargar alternativas.</p>';
+        }
+    }
+
+
+    // ============================================================
+    // FORMAS PREDETERMINADAS
+    // ============================================================
+
+    let formasStyles = [];
+    let formasCurrentStyle = null;
+    let formasCurrentQuality = null;
+    let formasCurrentRoot = '';
+
+    async function renderFormasView() {
+        currentView = 'formas';
+        container.innerHTML = `
+            <button class="btn-back guitar-back">&larr; Dashboard</button>
+            <h2>Formas Predeterminadas</h2>
+            <p class="tool-desc">Formas de acordes organizadas por estilo musical. Selecciona un estilo para ver las formas disponibles.</p>
+            <div class="formas-style-tabs" id="formas-style-tabs"></div>
+            <div id="formas-content"></div>
+        `;
+        container.querySelector('.guitar-back').addEventListener('click', renderDashboard);
+
+        try {
+            const resp = await fetch('/api/guitarra/formas/estilos');
+            formasStyles = await resp.json();
+            renderFormasStyleTabs();
+            if (formasStyles.length > 0) {
+                selectFormasStyle(formasCurrentStyle || formasStyles[0].id);
+            }
+        } catch (e) {
+            document.getElementById('formas-content').innerHTML = '<p class="text-muted">Error al cargar estilos.</p>';
+        }
+    }
+
+    function renderFormasStyleTabs() {
+        const tabsContainer = document.getElementById('formas-style-tabs');
+        if (!tabsContainer) return;
+        tabsContainer.innerHTML = '';
+
+        formasStyles.forEach(style => {
+            const tab = document.createElement('button');
+            tab.className = 'formas-style-tab' + (formasCurrentStyle === style.id ? ' formas-style-tab--active' : '');
+            tab.textContent = style.name;
+            tab.title = style.description;
+            tab.addEventListener('click', () => selectFormasStyle(style.id));
+            tabsContainer.appendChild(tab);
+        });
+    }
+
+    function selectFormasStyle(styleId) {
+        formasCurrentStyle = styleId;
+        formasCurrentQuality = null;
+        // Update tab active state
+        document.querySelectorAll('.formas-style-tab').forEach(tab => {
+            tab.classList.toggle('formas-style-tab--active', tab.textContent ===
+                (formasStyles.find(s => s.id === styleId) || {}).name);
+        });
+        renderFormasStyleContent();
+    }
+
+    function renderFormasStyleContent() {
+        const content = document.getElementById('formas-content');
+        if (!content) return;
+
+        const style = formasStyles.find(s => s.id === formasCurrentStyle);
+        if (!style) return;
+
+        const artistsHtml = style.artists && style.artists.length > 0
+            ? `<p class="formas-artists">${style.artists.join(', ')}</p>`
+            : '';
+
+        content.innerHTML = `
+            <div class="formas-style-info">
+                <p class="formas-style-desc">${style.description}</p>
+                ${artistsHtml}
+            </div>
+            <div class="formas-root-selector">
+                <label>Transponer a: <select id="formas-root" class="guitar-select">
+                    <option value="">Forma original</option>
+                </select></label>
+            </div>
+            <div class="formas-quality-grid" id="formas-quality-grid"></div>
+            <div class="formas-shapes-grid" id="formas-shapes-grid"></div>
+        `;
+
+        // Populate root selector
+        const rootSelect = content.querySelector('#formas-root');
+        const keys = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+        keys.forEach(k => {
+            const opt = document.createElement('option');
+            opt.value = k;
+            opt.textContent = k;
+            rootSelect.appendChild(opt);
+        });
+        rootSelect.value = formasCurrentRoot;
+        rootSelect.addEventListener('change', () => {
+            formasCurrentRoot = rootSelect.value;
+            if (formasCurrentQuality) {
+                loadFormasShapes();
+            }
+        });
+
+        // Render quality buttons
+        const qualityGrid = document.getElementById('formas-quality-grid');
+        (style.qualities || []).forEach(q => {
+            const btn = document.createElement('button');
+            btn.className = 'formas-quality-btn' + (formasCurrentQuality === q ? ' formas-quality-btn--active' : '');
+            btn.textContent = q;
+            btn.addEventListener('click', () => {
+                formasCurrentQuality = q;
+                qualityGrid.querySelectorAll('.formas-quality-btn').forEach(b =>
+                    b.classList.toggle('formas-quality-btn--active', b.textContent === q));
+                loadFormasShapes();
+            });
+            qualityGrid.appendChild(btn);
+        });
+
+        // Auto-select first quality
+        if (style.qualities && style.qualities.length > 0 && !formasCurrentQuality) {
+            formasCurrentQuality = style.qualities[0];
+            const firstBtn = qualityGrid.querySelector('.formas-quality-btn');
+            if (firstBtn) firstBtn.classList.add('formas-quality-btn--active');
+            loadFormasShapes();
+        }
+    }
+
+    async function loadFormasShapes() {
+        const grid = document.getElementById('formas-shapes-grid');
+        if (!grid) return;
+        grid.innerHTML = '<p class="text-muted">Cargando formas...</p>';
+
+        try {
+            let url = `/api/guitarra/formas/${encodeURIComponent(formasCurrentStyle)}?quality=${encodeURIComponent(formasCurrentQuality)}`;
+            if (formasCurrentRoot) {
+                url += `&root=${encodeURIComponent(formasCurrentRoot)}`;
+            }
+            const resp = await fetch(url);
+            const data = await resp.json();
+            grid.innerHTML = '';
+
+            const shapes = data.qualities[formasCurrentQuality] || [];
+            if (shapes.length === 0) {
+                grid.innerHTML = '<p class="text-muted">No hay formas para esta calidad.</p>';
+                return;
+            }
+
+            shapes.forEach(shape => {
+                const card = document.createElement('div');
+                card.className = 'formas-shape-card';
+
+                const rootLabel = shape.root ? ` (${shape.root})` : '';
+                const movableTag = shape.movable ? '<span class="formas-movable-tag">movible</span>' : '';
+
+                card.innerHTML = `
+                    <div class="formas-shape-header">
+                        <span class="formas-shape-name">${shape.name}${rootLabel}</span>
+                        ${movableTag}
+                    </div>
+                    <div class="formas-shape-diagram"></div>
+                    <div class="formas-shape-info">
+                        <span class="formas-shape-frets">${formatFrets(shape.frets)}</span>
+                        <span class="formas-shape-position">${shape.position}</span>
+                    </div>
+                `;
+
+                const diagContainer = card.querySelector('.formas-shape-diagram');
+                renderFretboard(diagContainer, shape.frets, {});
+
+                grid.appendChild(card);
+            });
+        } catch (e) {
+            grid.innerHTML = '<p class="text-muted">Error al cargar formas.</p>';
         }
     }
 
