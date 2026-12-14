@@ -7584,212 +7584,100 @@ footer {
 .guitar-nav-card--formas { border-left: 3px solid #a78bfa; }
 .guitar-nav-card--lessons { border-left: 3px solid #3fb950; }
 
-/* Formas Predeterminadas */
+/* Formas Predeterminadas (ChordShapes) */
 
-/* Root bar — 12 chromatic pills */
-.formas-root-bar {
+/* Sub-tabs: Formas predeterminadas / Conectar acordes */
+.formas-main-tabs {
     display: flex;
-    gap: 4px;
-    flex-wrap: wrap;
-    padding: 8px 0;
+    gap: 6px;
+    margin: 10px 0 16px;
 }
-.formas-root-btn {
-    width: 40px;
-    height: 34px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.formas-main-tab {
     background: var(--bg-card);
+    color: var(--text-muted);
     border: 1px solid var(--border);
     border-radius: 8px;
-    color: var(--text-muted);
+    padding: 8px 14px;
     cursor: pointer;
-    font-size: 0.82rem;
+    font-size: 0.88rem;
     font-family: inherit;
     transition: all 0.15s;
 }
-.formas-root-btn:hover {
+.formas-main-tab:hover {
     color: var(--text);
-    border-color: #a78bfa;
+    border-color: #e0565b;
 }
-.formas-root-btn--active {
-    background: rgba(167, 139, 250, 0.18);
-    border-color: #a78bfa;
-    color: #a78bfa;
-    font-weight: 700;
+.formas-main-tab--active {
+    background: #e0565b;
+    border-color: #e0565b;
+    color: #fff;
+    font-weight: 600;
+}
+.formas-panel--hidden {
+    display: none;
 }
 
-/* Filter bar — Todos + style pills */
-.formas-filter-bar {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    padding: 4px 0 14px;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
+/* ChordShapes accent override */
+.formas-panel {
+    --accent: #e0565b;
+    --bg: var(--bg-main);
 }
-.formas-filter-btn {
-    padding: 7px 15px;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 20px;
+
+/* Song map: chosen shapes row */
+.song-chosen-title {
+    margin: 20px 0 6px;
+    font-size: 0.95rem;
+}
+.song-chosen-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+.song-chosen-box {
+    width: 130px;
+    text-align: center;
+    font-size: 0.75rem;
+}
+.song-chosen-label {
+    display: block;
+    margin-top: 2px;
     color: var(--text-muted);
+    font-size: 0.72rem;
+}
+
+/* Song map: passing chord tag */
+.song-passing-tag {
+    font-size: 0.65rem;
+    padding: 1px 6px;
+    background: rgba(224, 86, 91, 0.2);
+    color: #e0565b;
+    border-radius: 10px;
+    margin-left: 4px;
+}
+.song-map-chord--passing {
+    border-style: dashed;
+    border-color: rgba(224, 86, 91, 0.5);
+}
+
+/* Song map: + transition button */
+.song-add-transition {
+    align-self: center;
+    background: transparent;
+    border: 1px dashed rgba(224, 86, 91, 0.5);
+    color: var(--text-muted);
+    border-radius: 8px;
+    padding: 6px 10px;
     cursor: pointer;
-    font-size: 0.84rem;
+    font-size: 0.75rem;
     font-family: inherit;
     white-space: nowrap;
     transition: all 0.15s;
 }
-.formas-filter-btn:hover {
-    color: var(--text);
-    border-color: #a78bfa;
-}
-.formas-filter-btn--active {
-    background: rgba(167, 139, 250, 0.15);
-    border-color: #a78bfa;
-    color: #a78bfa;
-    font-weight: 600;
-}
-
-/* Total count */
-.formas-total-count {
-    color: var(--text-muted);
-    font-size: 0.85rem;
-    margin-bottom: 10px;
-}
-
-/* Style info block */
-.formas-style-info {
-    margin-bottom: 12px;
-}
-.formas-style-desc {
-    color: var(--text-muted);
-    font-size: 0.9rem;
-    margin-bottom: 4px;
-}
-.formas-artists {
-    color: #a78bfa;
-    font-size: 0.85rem;
-    font-style: italic;
-    margin-bottom: 8px;
-}
-
-/* Collapsible sections (Todos view) */
-.formas-section {
-    margin-bottom: 16px;
-}
-.formas-section-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    cursor: pointer;
-    user-select: none;
-    transition: border-color 0.15s;
-}
-.formas-section-header:hover {
-    border-color: #a78bfa;
-}
-.formas-section-title {
-    font-weight: 600;
-    font-size: 0.95rem;
-}
-.formas-section-count {
-    color: var(--text-muted);
-    font-size: 0.8rem;
-    margin-left: auto;
-}
-.formas-section-toggle {
-    color: var(--text-muted);
-    font-size: 0.75rem;
-    transition: transform 0.2s;
-}
-.formas-section--collapsed .formas-section-toggle {
-    transform: rotate(-90deg);
-}
-.formas-section-body {
-    padding-top: 10px;
-}
-.formas-section--collapsed .formas-section-body {
-    display: none;
-}
-
-/* Shapes grid — CSS Grid auto-fill */
-.formas-shapes-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 12px;
-}
-
-/* Shape card */
-.formas-shape-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 12px;
-    transition: border-color 0.15s;
-}
-.formas-shape-card:hover {
-    border-color: #a78bfa;
-}
-.formas-shape-header {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    margin-bottom: 6px;
-    flex-wrap: wrap;
-}
-.formas-shape-name {
-    font-weight: 600;
-    font-size: 0.88rem;
-}
-
-/* Quality tag — blue pill */
-.formas-quality-tag {
-    font-size: 0.7rem;
-    padding: 1px 7px;
-    background: rgba(88, 166, 255, 0.15);
-    color: #58a6ff;
-    border-radius: 10px;
-    font-weight: 500;
-}
-
-/* Style origin tag — purple pill (Todos view) */
-.formas-style-origin-tag {
-    font-size: 0.65rem;
-    padding: 1px 6px;
-    background: rgba(167, 139, 250, 0.15);
-    color: #a78bfa;
-    border-radius: 10px;
-}
-
-/* Movable tag */
-.formas-movable-tag {
-    font-size: 0.7rem;
-    padding: 1px 6px;
-    background: rgba(63, 185, 80, 0.15);
-    color: #3fb950;
-    border-radius: 10px;
-}
-
-/* Shape info (frets + position) */
-.formas-shape-info {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin-top: 6px;
-}
-.formas-shape-frets {
-    font-family: 'Courier New', monospace;
-    font-size: 0.8rem;
-    color: var(--text-muted);
-}
-.formas-shape-position {
-    font-size: 0.75rem;
-    color: var(--text-dim);
+.song-add-transition:hover {
+    background: rgba(224, 86, 91, 0.1);
+    color: #e0565b;
+    border-color: #e0565b;
 }
 
 /* Guitar back button */

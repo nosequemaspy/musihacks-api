@@ -583,7 +583,7 @@ const Guitar = (() => {
                         <small>${song.artist} &middot; Tonalidad: ${song.key}</small>
                     </div>
                 `;
-                btn.addEventListener('click', () => renderSongMap(song));
+                btn.addEventListener('click', () => { loadSongShapes(song); renderSongMap(song); });
                 list.appendChild(btn);
             });
         } catch (e) {
@@ -593,6 +593,16 @@ const Guitar = (() => {
 
     function renderSongMap(song) {
         currentView = 'songs';
+
+        // Flatten all chords for prev/next navigation
+        const allChords = [];
+        (song.sections || []).forEach(section => {
+            (section.chords || []).forEach(chord => {
+                if (!chord._shape) chord._shape = { shapeId: chord.shape_id || null, octave: chord.octave || 0 };
+                allChords.push(chord);
+            });
+        });
+
         container.innerHTML = `
             <button class="btn-back guitar-back">&larr; Canciones</button>
             <div class="song-map-header">
@@ -600,10 +610,49 @@ const Guitar = (() => {
                 <p class="tool-desc">${song.artist} &middot; Tonalidad: ${song.key}</p>
             </div>
             <div id="song-sections"></div>
+            <h3 class="song-chosen-title">Formas elegidas</h3>
+            <div class="song-chosen-row" id="song-chosen"></div>
         `;
         container.querySelector('.guitar-back').addEventListener('click', renderSongsList);
 
         const sectionsDiv = document.getElementById('song-sections');
+
+        function refreshChosen() {
+            const chosenDiv = document.getElementById('song-chosen');
+            if (!chosenDiv) return;
+            const chosen = allChords
+                .filter(c => c._shape.shapeId)
+                .map(c => ChordShapes.findVoicing(c._shape.shapeId, c.symbol, { octave: c._shape.octave }))
+                .filter(Boolean);
+            if (!chosen.length) {
+                chosenDiv.innerHTML = '<span class="text-muted">A\u00fan no eliges formas. Haz click en un acorde para elegir.</span>';
+                return;
+            }
+            chosenDiv.innerHTML = chosen.map(v =>
+                `<div class="song-chosen-box">${ChordShapes.renderDiagram(v, { width: 120 })}<span class="song-chosen-label">${v.name}</span></div>`
+            ).join('');
+        }
+
+        function renderCard(chord, cardEl) {
+            const v = chord._shape.shapeId
+                ? ChordShapes.findVoicing(chord._shape.shapeId, chord.symbol, { octave: chord._shape.octave })
+                : null;
+            const passingTag = chord.passing ? '<span class="song-passing-tag">transici\u00f3n</span>' : '';
+            let html = `<span class="song-chord-symbol">${chord.symbol}</span>${passingTag}`;
+            if (v) {
+                html += ChordShapes.renderDiagram(v, { width: 130 });
+                html += `<span class="song-chord-info">${v.name}</span>`;
+            } else if (chord.frets) {
+                // Fallback: original fretboard
+                html += `<span class="song-chord-family">${chord.family || ''}</span>`;
+                const tmpDiv = document.createElement('div');
+                renderFretboard(tmpDiv, chord.frets, { family: chord.family });
+                html += tmpDiv.innerHTML;
+                html += `<span class="song-chord-info">${formatFrets(chord.frets)}</span>`;
+            }
+            cardEl.innerHTML = html;
+            cardEl.className = 'song-map-chord' + (chord.passing ? ' song-map-chord--passing' : '');
+        }
 
         (song.sections || []).forEach(section => {
             const sec = document.createElement('div');
@@ -612,310 +661,160 @@ const Guitar = (() => {
                 <div class="song-chords-strip"></div>`;
             const strip = sec.querySelector('.song-chords-strip');
 
-            (section.chords || []).forEach(chord => {
+            (section.chords || []).forEach((chord, ci) => {
                 const card = document.createElement('div');
-                card.className = 'song-map-chord';
+                renderCard(chord, card);
 
-                // Build degree array
-                const degreesArr = [];
-                if (chord.frets) {
-                    // No explicit degrees in song data, leave empty
-                    for (let i = 0; i < 6; i++) {
-                        degreesArr[i] = chord.frets[i] !== null ? '' : null;
-                    }
-                }
-
-                card.innerHTML = `
-                    <span class="song-chord-symbol">${chord.symbol}</span>
-                    <span class="song-chord-family">${chord.family || ''}</span>
-                `;
-
-                if (chord.frets) {
-                    const diag = document.createElement('div');
-                    diag.className = 'song-chord-diagram';
-                    renderFretboard(diag, chord.frets, {
-                        degrees: degreesArr,
-                        family: chord.family,
-                    });
-                    card.appendChild(diag);
-
-                    const info = document.createElement('div');
-                    info.className = 'song-chord-info';
-                    info.textContent = formatFrets(chord.frets);
-                    card.appendChild(info);
-                }
-
-                // Click to show alternatives
+                // Click to open shape picker
                 card.addEventListener('click', () => {
-                    showChordAlternatives(chord, card);
+                    const idx = allChords.indexOf(chord);
+                    const prevC = allChords.slice(0, idx).reverse().find(c => c._shape.shapeId);
+                    const prev = prevC ? ChordShapes.findVoicing(prevC._shape.shapeId, prevC.symbol, { octave: prevC._shape.octave }) : null;
+                    ChordShapes.openPicker(chord.symbol, {
+                        selected: chord._shape.shapeId,
+                        octave: chord._shape.octave,
+                        prev: prev
+                    }).then(v => {
+                        if (v) {
+                            chord._shape.shapeId = v.shapeId;
+                            chord._shape.octave = v.octave;
+                            chord.shape_id = v.shapeId;
+                            chord.octave = v.octave;
+                            renderCard(chord, card);
+                            refreshChosen();
+                            saveSongShapes(song);
+                        }
+                    });
                 });
 
                 strip.appendChild(card);
+
+                // "+ transición" button between chords (not after the last one in a section)
+                if (ci < section.chords.length - 1) {
+                    const nextChord = section.chords[ci + 1];
+                    // Skip if next chord is already a transition
+                    if (!nextChord.passing) {
+                        const addBtn = document.createElement('button');
+                        addBtn.className = 'song-add-transition';
+                        addBtn.innerHTML = '+ transici\u00f3n';
+                        addBtn.addEventListener('click', () => {
+                            const idx = allChords.indexOf(chord);
+                            const prevV = chord._shape.shapeId
+                                ? ChordShapes.findVoicing(chord._shape.shapeId, chord.symbol, { octave: chord._shape.octave })
+                                : null;
+                            const nextV = nextChord._shape.shapeId
+                                ? ChordShapes.findVoicing(nextChord._shape.shapeId, nextChord.symbol, { octave: nextChord._shape.octave })
+                                : null;
+                            ChordShapes.openTransitionPicker(nextChord.symbol, {
+                                prev: prevV,
+                                next: nextV
+                            }).then(it => {
+                                if (!it) return;
+                                const newChord = {
+                                    symbol: it.chord,
+                                    root: ChordShapes.parseChord(it.chord).root,
+                                    quality: ChordShapes.parseChord(it.chord).quality,
+                                    passing: true,
+                                    _shape: { shapeId: it.voicing.shapeId, octave: it.voicing.octave },
+                                    shape_id: it.voicing.shapeId,
+                                    octave: it.voicing.octave,
+                                };
+                                // Insert after current chord in the section
+                                const insertIdx = section.chords.indexOf(chord) + 1;
+                                section.chords.splice(insertIdx, 0, newChord);
+                                allChords.splice(allChords.indexOf(chord) + 1, 0, newChord);
+                                // Re-render the whole song map
+                                renderSongMap(song);
+                            });
+                        });
+                        strip.appendChild(addBtn);
+                    }
+                }
             });
 
             sectionsDiv.appendChild(sec);
         });
+
+        refreshChosen();
     }
 
-    async function showChordAlternatives(chord, cardEl) {
-        // Toggle: if already expanded, collapse
-        const existing = cardEl.parentElement.querySelector('.chord-alternatives-panel');
-        if (existing) {
-            existing.remove();
-            return;
-        }
-        // Remove any other open panels
-        cardEl.parentElement.querySelectorAll('.chord-alternatives-panel').forEach(p => p.remove());
-
-        const panel = document.createElement('div');
-        panel.className = 'chord-alternatives-panel';
-        panel.innerHTML = '<p class="text-muted">Cargando alternativas...</p>';
-        cardEl.after(panel);
-
-        try {
-            const resp = await fetch(`/api/guitarra/voicings/${encodeURIComponent(chord.root)}/${encodeURIComponent(chord.quality)}`);
-            const data = await resp.json();
-            panel.innerHTML = `<strong>Alternativas para ${chord.symbol}:</strong>`;
-            const grid = document.createElement('div');
-            grid.className = 'chord-alternatives-grid';
-
-            (data.voicings || []).forEach(v => {
-                const mini = document.createElement('div');
-                mini.className = 'chord-alt-mini';
-                mini.innerHTML = `<span class="voicing-family-tag voicing-family-tag--${v.family}">${v.family}</span>
-                    <small>${v.role === 'base' ? 'BASE' : ''} ${formatFrets(v.frets)}</small>`;
-                const diag = document.createElement('div');
-                renderFretboard(diag, v.frets, { mini: true });
-                mini.prepend(diag);
-                grid.appendChild(mini);
+    // Persist chosen shapes to localStorage
+    const SONG_SHAPES_KEY = 'musihacks_song_shapes';
+    function saveSongShapes(song) {
+        const store = JSON.parse(localStorage.getItem(SONG_SHAPES_KEY) || '{}');
+        const key = song.title + '|' + song.artist;
+        const shapes = {};
+        (song.sections || []).forEach((sec, si) => {
+            (sec.chords || []).forEach((ch, ci) => {
+                if (ch._shape && ch._shape.shapeId) {
+                    shapes[`${si}-${ci}`] = { shapeId: ch._shape.shapeId, octave: ch._shape.octave, passing: !!ch.passing };
+                }
             });
+        });
+        store[key] = shapes;
+        localStorage.setItem(SONG_SHAPES_KEY, JSON.stringify(store));
+    }
 
-            panel.appendChild(grid);
-        } catch (e) {
-            panel.innerHTML = '<p class="text-muted">Error al cargar alternativas.</p>';
-        }
+    function loadSongShapes(song) {
+        const store = JSON.parse(localStorage.getItem(SONG_SHAPES_KEY) || '{}');
+        const key = song.title + '|' + song.artist;
+        const shapes = store[key];
+        if (!shapes) return;
+        (song.sections || []).forEach((sec, si) => {
+            (sec.chords || []).forEach((ch, ci) => {
+                const saved = shapes[`${si}-${ci}`];
+                if (saved) {
+                    ch._shape = { shapeId: saved.shapeId, octave: saved.octave || 0 };
+                    ch.shape_id = saved.shapeId;
+                    ch.octave = saved.octave || 0;
+                    if (saved.passing) ch.passing = true;
+                }
+            });
+        });
     }
 
 
     // ============================================================
-    // FORMAS PREDETERMINADAS
+    // FORMAS PREDETERMINADAS (ChordShapes)
     // ============================================================
 
-    let formasStyles = [];
-    let formasCurrentFilter = 'todos'; // 'todos' | styleId
-    let formasCurrentRoot = 'D';
-    const CHROMATIC_FROM_D = ['D','Eb','E','F','F#','G','Ab','A','Bb','B','C','Db'];
+    let formasSubTab = 'library'; // 'library' | 'connector'
 
-    async function renderFormasView() {
+    function renderFormasView() {
         currentView = 'formas';
         container.innerHTML = `
             <button class="btn-back guitar-back">&larr; Dashboard</button>
-            <h2>Formas Predeterminadas</h2>
-            <div class="formas-root-bar" id="formas-root-bar"></div>
-            <div class="formas-filter-bar" id="formas-filter-bar"></div>
-            <div id="formas-content"><p class="text-muted">Cargando estilos...</p></div>
+            <h2>Acordes &middot; Formas predeterminadas</h2>
+            <p class="tool-desc">Formas movibles desde el traste 3, sin cuerdas al aire. Punto rojo = ra&iacute;z, anillo verde = dedo que no se mueve. Click para escuchar.</p>
+            <div class="formas-main-tabs" id="formas-main-tabs">
+                <button class="formas-main-tab${formasSubTab === 'library' ? ' formas-main-tab--active' : ''}" data-ftab="library">Formas predeterminadas</button>
+                <button class="formas-main-tab${formasSubTab === 'connector' ? ' formas-main-tab--active' : ''}" data-ftab="connector">Conectar acordes</button>
+            </div>
+            <div id="formas-panel-library" class="formas-panel${formasSubTab === 'library' ? '' : ' formas-panel--hidden'}"></div>
+            <div id="formas-panel-connector" class="formas-panel${formasSubTab === 'connector' ? '' : ' formas-panel--hidden'}"></div>
         `;
         container.querySelector('.guitar-back').addEventListener('click', renderDashboard);
 
-        // Render root bar
-        const rootBar = document.getElementById('formas-root-bar');
-        CHROMATIC_FROM_D.forEach(note => {
-            const btn = document.createElement('button');
-            btn.className = 'formas-root-btn' + (formasCurrentRoot === note ? ' formas-root-btn--active' : '');
-            btn.textContent = note;
+        // Sub-tab switching
+        container.querySelectorAll('[data-ftab]').forEach(btn => {
             btn.addEventListener('click', () => {
-                formasCurrentRoot = note;
-                rootBar.querySelectorAll('.formas-root-btn').forEach(b =>
-                    b.classList.toggle('formas-root-btn--active', b.textContent === note));
-                loadFormasContent();
+                formasSubTab = btn.dataset.ftab;
+                container.querySelectorAll('.formas-main-tab').forEach(b =>
+                    b.classList.toggle('formas-main-tab--active', b.dataset.ftab === formasSubTab));
+                container.querySelectorAll('.formas-panel').forEach(p =>
+                    p.classList.toggle('formas-panel--hidden', !p.id.endsWith(formasSubTab)));
             });
-            rootBar.appendChild(btn);
         });
 
-        try {
-            const resp = await fetch('/api/guitarra/formas/estilos');
-            formasStyles = await resp.json();
-            renderFormasFilterBar();
-            loadFormasContent();
-        } catch (e) {
-            document.getElementById('formas-content').innerHTML = '<p class="text-muted">Error al cargar estilos.</p>';
-        }
-    }
+        // Mount library
+        const libEl = document.getElementById('formas-panel-library');
+        libEl.style.setProperty('--accent', '#e0565b');
+        ChordShapes.mountLibrary(libEl, { root: 'C', quality: 'all', style: 'todas' });
 
-    function renderFormasFilterBar() {
-        const bar = document.getElementById('formas-filter-bar');
-        if (!bar) return;
-        bar.innerHTML = '';
-
-        // "Todos" pill
-        const allBtn = document.createElement('button');
-        allBtn.className = 'formas-filter-btn' + (formasCurrentFilter === 'todos' ? ' formas-filter-btn--active' : '');
-        allBtn.textContent = 'Todos';
-        allBtn.addEventListener('click', () => selectFormasFilter('todos'));
-        bar.appendChild(allBtn);
-
-        formasStyles.forEach(style => {
-            const btn = document.createElement('button');
-            btn.className = 'formas-filter-btn' + (formasCurrentFilter === style.id ? ' formas-filter-btn--active' : '');
-            btn.textContent = style.name;
-            btn.title = style.description;
-            btn.addEventListener('click', () => selectFormasFilter(style.id));
-            bar.appendChild(btn);
-        });
-    }
-
-    function selectFormasFilter(filter) {
-        formasCurrentFilter = filter;
-        document.querySelectorAll('.formas-filter-btn').forEach((btn, i) => {
-            const isActive = (filter === 'todos' && i === 0) ||
-                (filter !== 'todos' && btn.textContent === (formasStyles.find(s => s.id === filter) || {}).name);
-            btn.classList.toggle('formas-filter-btn--active', isActive);
-        });
-        loadFormasContent();
-    }
-
-    function flattenQualities(qualitiesObj) {
-        const flat = [];
-        for (const [quality, shapes] of Object.entries(qualitiesObj)) {
-            shapes.forEach(shape => flat.push({ ...shape, quality }));
-        }
-        return flat;
-    }
-
-    async function loadFormasContent() {
-        const content = document.getElementById('formas-content');
-        if (!content) return;
-        content.innerHTML = '<p class="text-muted">Cargando formas...</p>';
-
-        try {
-            if (formasCurrentFilter === 'todos') {
-                // Fetch all styles in parallel
-                const promises = formasStyles.map(style =>
-                    fetch(`/api/guitarra/formas/${encodeURIComponent(style.id)}?root=${encodeURIComponent(formasCurrentRoot)}`)
-                        .then(r => r.json())
-                );
-                const allData = await Promise.all(promises);
-                renderFormasTodosView(content, allData);
-            } else {
-                const resp = await fetch(`/api/guitarra/formas/${encodeURIComponent(formasCurrentFilter)}?root=${encodeURIComponent(formasCurrentRoot)}`);
-                const data = await resp.json();
-                const styleInfo = formasStyles.find(s => s.id === formasCurrentFilter);
-                renderFormasSingleView(content, data, styleInfo);
-            }
-        } catch (e) {
-            content.innerHTML = '<p class="text-muted">Error al cargar formas.</p>';
-        }
-    }
-
-    function renderFormasTodosView(container, allData) {
-        container.innerHTML = '';
-        let totalCount = 0;
-
-        allData.forEach((data, idx) => {
-            const style = formasStyles[idx];
-            const shapes = flattenQualities(data.qualities || {});
-            totalCount += shapes.length;
-
-            const section = document.createElement('div');
-            section.className = 'formas-section';
-
-            const header = document.createElement('div');
-            header.className = 'formas-section-header';
-            header.innerHTML = `
-                <span class="formas-section-title">${style.name}</span>
-                <span class="formas-section-count">${shapes.length} formas</span>
-                <span class="formas-section-toggle">&#9662;</span>
-            `;
-            header.addEventListener('click', () => {
-                section.classList.toggle('formas-section--collapsed');
-            });
-
-            const body = document.createElement('div');
-            body.className = 'formas-section-body';
-
-            if (style.artists && style.artists.length > 0) {
-                const artists = document.createElement('p');
-                artists.className = 'formas-artists';
-                artists.textContent = style.artists.join(', ');
-                body.appendChild(artists);
-            }
-
-            const grid = document.createElement('div');
-            grid.className = 'formas-shapes-grid';
-            shapes.forEach(shape => {
-                grid.appendChild(createFormasShapeCard(shape, shape.quality, style.name, true));
-            });
-            body.appendChild(grid);
-
-            section.appendChild(header);
-            section.appendChild(body);
-            container.appendChild(section);
-        });
-
-        // Prepend total count
-        const summary = document.createElement('p');
-        summary.className = 'formas-total-count';
-        summary.textContent = `${totalCount} formas en ${formasStyles.length} estilos`;
-        container.prepend(summary);
-    }
-
-    function renderFormasSingleView(container, data, styleInfo) {
-        container.innerHTML = '';
-
-        const info = document.createElement('div');
-        info.className = 'formas-style-info';
-        info.innerHTML = `<p class="formas-style-desc">${data.description || styleInfo.description}</p>`;
-        if (data.artists && data.artists.length > 0) {
-            info.innerHTML += `<p class="formas-artists">${data.artists.join(', ')}</p>`;
-        }
-        container.appendChild(info);
-
-        const shapes = flattenQualities(data.qualities || {});
-        if (shapes.length === 0) {
-            container.innerHTML += '<p class="text-muted">No hay formas para este estilo.</p>';
-            return;
-        }
-
-        const count = document.createElement('p');
-        count.className = 'formas-total-count';
-        count.textContent = `${shapes.length} formas`;
-        container.appendChild(count);
-
-        const grid = document.createElement('div');
-        grid.className = 'formas-shapes-grid';
-        shapes.forEach(shape => {
-            grid.appendChild(createFormasShapeCard(shape, shape.quality, styleInfo.name, false));
-        });
-        container.appendChild(grid);
-    }
-
-    function createFormasShapeCard(shape, quality, styleName, showStyleTag) {
-        const card = document.createElement('div');
-        card.className = 'formas-shape-card';
-
-        const rootLabel = shape.root ? ` (${shape.root})` : '';
-        const qualityTag = `<span class="formas-quality-tag">${quality}</span>`;
-        const styleTag = showStyleTag ? `<span class="formas-style-origin-tag">${styleName}</span>` : '';
-        const movableTag = shape.movable ? '<span class="formas-movable-tag">movible</span>' : '';
-
-        card.innerHTML = `
-            <div class="formas-shape-header">
-                <span class="formas-shape-name">${shape.name}${rootLabel}</span>
-                ${qualityTag}
-                ${styleTag}
-                ${movableTag}
-            </div>
-            <div class="formas-shape-diagram"></div>
-            <div class="formas-shape-info">
-                <span class="formas-shape-frets">${formatFrets(shape.frets)}</span>
-                <span class="formas-shape-position">${shape.position}</span>
-            </div>
-        `;
-
-        const diagContainer = card.querySelector('.formas-shape-diagram');
-        renderFretboard(diagContainer, shape.frets, {});
-
-        return card;
+        // Mount connector
+        const conEl = document.getElementById('formas-panel-connector');
+        conEl.style.setProperty('--accent', '#e0565b');
+        ChordShapes.mountConnector(conEl, { progression: ChordShapes.PRESETS[0].text });
     }
 
 

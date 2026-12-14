@@ -93,6 +93,16 @@ class ReharmonizeRequest(BaseModel):
     chords: list[ReharmonizeChord]
     style: str = "dannylux"
 
+class SongChord(BaseModel):
+    symbol: str
+    root: str
+    quality: str
+    family: str | None = None
+    frets: list[int | None] | None = None
+    shape_id: str | None = None
+    octave: int = 0
+    passing: bool = False
+
 class GuitarIdentifyRequest(BaseModel):
     frets: list[int | None]  # 6 elements
 
@@ -1080,7 +1090,15 @@ def api_guitar_lessons():
 @app.get("/api/guitarra/canciones")
 def api_guitar_songs():
     """Get song examples with voicing maps."""
-    return guitar.get_song_examples()
+    songs = guitar.get_song_examples()
+    # Ensure chord dicts include shape_id/octave/passing with defaults
+    for song in songs:
+        for section in song.get("sections", []):
+            for chord in section.get("chords", []):
+                chord.setdefault("shape_id", None)
+                chord.setdefault("octave", 0)
+                chord.setdefault("passing", False)
+    return songs
 
 
 @app.get("/api/guitarra/dannylux-progressions/{key}")
