@@ -968,9 +968,21 @@
                         <button id="btnPlayOriginal" class="btn btn-sm">Reproducir original</button>
                         <button id="btnPlayReharm" class="btn btn-accent btn-sm">Reproducir rearmonizado</button>
                     </div>
-                    <!-- Guitar Voicings (DannyLux) -->
-                    <div id="reharmGuitarPanel" class="reharmonizer-guitar" style="display:none;">
-                        <button id="btnReharmGuitar" class="btn btn-sm">Ver voicings de guitarra</button>
+                    <!-- Guitar Voicings (all styles) -->
+                    <div id="reharmGuitarPanel" class="reharmonizer-guitar">
+                        <div class="reharmonizer-guitar-controls">
+                            <label>Estilo guitarra:
+                                <select id="reharmGuitarStyle" class="guitar-select">
+                                    <option value="estandar">Est&aacute;ndar</option>
+                                    <option value="tumbados">Corridos Tumbados</option>
+                                    <option value="belicos">B&eacute;licos</option>
+                                    <option value="regional">Regional</option>
+                                    <option value="dannylux" selected>DannyLux</option>
+                                    <option value="jazz">Jazz / Laufey</option>
+                                </select>
+                            </label>
+                            <button id="btnReharmGuitar" class="btn btn-accent btn-sm">Ver voicings de guitarra</button>
+                        </div>
                         <div id="reharmGuitarResults"></div>
                     </div>
                 </div>

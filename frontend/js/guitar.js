@@ -704,7 +704,7 @@ const Guitar = (() => {
     let formasStyles = [];
     let formasCurrentStyle = null;
     let formasCurrentQuality = null;
-    let formasCurrentRoot = '';
+    let formasCurrentRoot = 'D';
 
     async function renderFormasView() {
         currentView = 'formas';
@@ -772,8 +772,7 @@ const Guitar = (() => {
                 ${artistsHtml}
             </div>
             <div class="formas-root-selector">
-                <label>Transponer a: <select id="formas-root" class="guitar-select">
-                    <option value="">Forma original</option>
+                <label>Ra&iacute;z: <select id="formas-root" class="guitar-select">
                 </select></label>
             </div>
             <div class="formas-quality-grid" id="formas-quality-grid"></div>
@@ -1202,5 +1201,7 @@ const Guitar = (() => {
         renderDannyLuxSection,
         populateHomePreview,
         getProgress,
+        renderFretboard,
+        formatFrets,
     };
 })();

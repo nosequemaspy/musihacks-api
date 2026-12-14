@@ -34,6 +34,7 @@ const Reharmonizer = (() => {
             guitarPanel: document.getElementById('reharmGuitarPanel'),
             btnGuitar: document.getElementById('btnReharmGuitar'),
             guitarResults: document.getElementById('reharmGuitarResults'),
+            guitarStyle: document.getElementById('reharmGuitarStyle'),
             // Laufey guide
             btnLoadGuide: document.getElementById('btnLoadLaufeyGuide'),
             guideContent: document.getElementById('laufeyGuideContent'),
@@ -192,8 +193,7 @@ const Reharmonizer = (() => {
             els.insertions.style.display = 'none';
         }
 
-        // Guitar panel visibility
-        els.guitarPanel.style.display = (currentStyle === 'dannylux') ? '' : 'none';
+        // Guitar panel always visible
         els.guitarResults.innerHTML = '';
     }
 
@@ -263,42 +263,144 @@ const Reharmonizer = (() => {
         }
     }
 
+    /**
+     * Extract root and quality from a chord symbol like "Dmaj7", "Bm7", "Gaug".
+     * Returns {root, quality} where quality matches PRESET_SHAPES keys.
+     */
+    function parseChordSymbol(symbol) {
+        const match = symbol.match(/^([A-G][b#]?)(.*)/);
+        if (!match) return null;
+        const root = match[1];
+        let suffix = match[2] || '';
+
+        // Map common suffixes to preset quality keys
+        const suffixMap = {
+            '': 'major', 'M': 'major', 'maj': 'major',
+            'm': 'minor', 'min': 'minor',
+            'maj7': 'maj7', 'M7': 'maj7',
+            'm7': 'm7', 'min7': 'm7',
+            '7': '7', 'dom7': '7',
+            'dim': 'dim', 'dim7': 'dim7',
+            'aug': 'aug',
+            'sus2': 'sus2', 'sus4': 'sus4',
+            'm7b5': 'm7b5',
+            '9': '9', 'dom9': '9',
+            'm9': 'm9', 'maj9': 'maj9',
+            '6': '6', 'm6': 'm6',
+            '13': '13',
+            '7#5': '7#5', '7b9': '7b9', '7#9': '7#9',
+            '6/9': '6/9',
+        };
+
+        // Try longest suffix first
+        const sortedKeys = Object.keys(suffixMap).sort((a, b) => b.length - a.length);
+        let quality = 'major';
+        for (const key of sortedKeys) {
+            if (suffix === key) {
+                quality = suffixMap[key];
+                break;
+            }
+        }
+
+        return { root, quality };
+    }
+
     async function loadGuitarVoicings() {
         if (!lastResult) return;
 
-        const symbols = lastResult.reharmonized.map(c => c.symbol);
-        const url = `/api/guitarra/progresion?chords=${encodeURIComponent(symbols.join(','))}&key=${encodeURIComponent(currentKey)}`;
+        const guitarStyle = els.guitarStyle ? els.guitarStyle.value : 'estandar';
 
         els.btnGuitar.disabled = true;
         els.btnGuitar.textContent = 'Cargando...';
+        els.guitarResults.innerHTML = '';
 
         try {
-            const resp = await fetch(url);
-            const data = await resp.json();
+            // For each reharmonized chord, fetch shapes from the formas endpoint
+            const chords = lastResult.reharmonized;
+            const resultsContainer = document.createElement('div');
+            resultsContainer.className = 'reharm-guitar-grid';
 
-            if (data.chords && data.chords.length > 0) {
-                els.guitarResults.innerHTML = '';
-                data.chords.forEach(item => {
-                    const wrapper = document.createElement('div');
-                    wrapper.className = 'reharmonizer-guitar-chord';
+            for (const chord of chords) {
+                const parsed = parseChordSymbol(chord.symbol);
+                if (!parsed) continue;
 
-                    let voicingHtml = `<strong>${item.symbol || item.chord}</strong>`;
-                    if (item.voicing && item.voicing.svg) {
-                        voicingHtml += item.voicing.svg;
-                    } else if (item.voicing && item.voicing.frets) {
-                        voicingHtml += `<div class="guitar-frets">${item.voicing.frets.map(f => f === null ? 'X' : f).join(' ')}</div>`;
-                    } else if (item.voicings && item.voicings.length > 0) {
-                        const v = item.voicings[0];
-                        if (v.svg) voicingHtml += v.svg;
-                        else if (v.frets) voicingHtml += `<div class="guitar-frets">${v.frets.map(f => f === null ? 'X' : f).join(' ')}</div>`;
+                const { root, quality } = parsed;
+                const url = `/api/guitarra/formas/${encodeURIComponent(guitarStyle)}?quality=${encodeURIComponent(quality)}&root=${encodeURIComponent(root)}`;
+
+                let shapes = [];
+                try {
+                    const resp = await fetch(url);
+                    const data = await resp.json();
+                    shapes = data.qualities[quality] || [];
+                } catch (e) {
+                    // Try fallback quality mappings
+                    const fallbacks = { minor: 'major', m7: '7', dim: 'dim7', aug: 'major' };
+                    if (fallbacks[quality]) {
+                        try {
+                            const fbUrl = `/api/guitarra/formas/${encodeURIComponent(guitarStyle)}?quality=${encodeURIComponent(fallbacks[quality])}&root=${encodeURIComponent(root)}`;
+                            const fbResp = await fetch(fbUrl);
+                            const fbData = await fbResp.json();
+                            shapes = fbData.qualities[fallbacks[quality]] || [];
+                        } catch (_) { /* ignore */ }
+                    }
+                }
+
+                // Create chord card
+                const chordCard = document.createElement('div');
+                chordCard.className = 'reharm-guitar-chord-card';
+                chordCard.innerHTML = `<div class="reharm-guitar-chord-header"><strong>${chord.symbol}</strong></div>`;
+
+                if (shapes.length === 0) {
+                    chordCard.innerHTML += '<p class="tool-desc" style="font-size:0.75rem;">Sin formas</p>';
+                } else {
+                    const shapesContainer = document.createElement('div');
+                    shapesContainer.className = 'reharm-guitar-shapes';
+
+                    // Show first shape prominently, rest as clickable options
+                    let activeIdx = 0;
+                    const diagramContainer = document.createElement('div');
+                    diagramContainer.className = 'reharm-guitar-diagram';
+
+                    function renderActiveShape(idx) {
+                        activeIdx = idx;
+                        diagramContainer.innerHTML = '';
+                        const shape = shapes[idx];
+                        if (typeof Guitar !== 'undefined' && Guitar.renderFretboard) {
+                            Guitar.renderFretboard(diagramContainer, shape.frets, {});
+                        }
+                        const info = document.createElement('div');
+                        info.className = 'reharm-guitar-shape-info';
+                        info.innerHTML = `<span class="reharm-guitar-shape-name">${shape.name}</span>
+                            <span class="reharm-guitar-shape-frets">${typeof Guitar !== 'undefined' && Guitar.formatFrets ? Guitar.formatFrets(shape.frets) : shape.frets.map(f => f === null ? 'x' : f).join(' ')}</span>`;
+                        diagramContainer.appendChild(info);
+
+                        // Update option buttons active state
+                        shapesContainer.querySelectorAll('.reharm-shape-option').forEach((btn, bi) => {
+                            btn.classList.toggle('reharm-shape-option--active', bi === idx);
+                        });
                     }
 
-                    wrapper.innerHTML = voicingHtml;
-                    els.guitarResults.appendChild(wrapper);
-                });
-            } else {
-                els.guitarResults.innerHTML = '<p class="tool-desc">No se encontraron voicings para esta progresion.</p>';
+                    // Option buttons for multiple shapes
+                    if (shapes.length > 1) {
+                        shapes.forEach((shape, si) => {
+                            const optBtn = document.createElement('button');
+                            optBtn.className = 'reharm-shape-option' + (si === 0 ? ' reharm-shape-option--active' : '');
+                            optBtn.textContent = shape.name;
+                            optBtn.title = shape.position;
+                            optBtn.addEventListener('click', () => renderActiveShape(si));
+                            shapesContainer.appendChild(optBtn);
+                        });
+                    }
+
+                    chordCard.appendChild(diagramContainer);
+                    chordCard.appendChild(shapesContainer);
+                    renderActiveShape(0);
+                }
+
+                resultsContainer.appendChild(chordCard);
             }
+
+            els.guitarResults.appendChild(resultsContainer);
         } catch (e) {
             els.guitarResults.innerHTML = '<p class="tool-desc">Error cargando voicings.</p>';
         } finally {

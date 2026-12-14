@@ -967,111 +967,116 @@ def validate_voicing(voicing: dict, family: str, quality: str) -> dict:
 # ===========================================================================
 
 PRESET_SHAPES = {
-    # ----- ESTANDAR: Open CAGED + basic barre -----
+    # ----- ESTANDAR: 100% movable CAGED shapes -----
     "estandar": {
         "name": "Estándar",
-        "description": "Formas básicas abiertas y con cejilla (CAGED). Las formas fundamentales que todo guitarrista debe conocer.",
+        "description": "Formas CAGED 100% movibles. Cejilla E-shape, A-shape y D-shape en todas las calidades.",
         "artists": [],
         "qualities": {
             "major": [
-                {"frets": [None, 3, 2, 0, 1, 0], "name": "C", "position": "abierto", "movable": False},
-                {"frets": [None, None, 0, 2, 3, 2], "name": "D", "position": "abierto", "movable": False},
-                {"frets": [0, 2, 2, 1, 0, 0], "name": "E", "position": "abierto", "movable": False},
-                {"frets": [3, 2, 0, 0, 0, 3], "name": "G", "position": "abierto", "movable": False},
-                {"frets": [None, 0, 2, 2, 2, 0], "name": "A", "position": "abierto", "movable": False},
-                {"frets": [0, None, 0, 2, 1, 0], "name": "E-shape barre", "position": "cejilla R6", "movable": True,
-                 "offsets": [0, None, 2, 2, 1, 0], "root_string": 6},
-                {"frets": [None, 0, 2, 2, 2, 0], "name": "A-shape barre", "position": "cejilla R5", "movable": True,
+                {"name": "E-shape full", "position": "R6 full", "movable": True,
+                 "offsets": [0, 2, 2, 1, 0, 0], "root_string": 6},
+                {"name": "E-shape slim", "position": "R6 slim", "movable": True,
+                 "offsets": [0, None, 2, 1, 0, None], "root_string": 6},
+                {"name": "A-shape full", "position": "R5 full", "movable": True,
                  "offsets": [None, 0, 2, 2, 2, 0], "root_string": 5},
+                {"name": "D-shape", "position": "R4", "movable": True,
+                 "offsets": [None, None, 0, 2, 3, 2], "root_string": 4},
             ],
             "minor": [
-                {"frets": [None, 0, 2, 2, 1, 0], "name": "Am", "position": "abierto", "movable": False},
-                {"frets": [None, None, 0, 2, 3, 1], "name": "Dm", "position": "abierto", "movable": False},
-                {"frets": [0, 2, 2, 0, 0, 0], "name": "Em", "position": "abierto", "movable": False},
-                {"frets": [0, None, 0, 2, 1, 0], "name": "Em-shape barre", "position": "cejilla R6", "movable": True,
-                 "offsets": [0, None, 2, 2, 0, 0], "root_string": 6},
-                {"frets": [None, 0, 2, 2, 1, 0], "name": "Am-shape barre", "position": "cejilla R5", "movable": True,
+                {"name": "Em-shape full", "position": "R6 full", "movable": True,
+                 "offsets": [0, 2, 2, 0, 0, 0], "root_string": 6},
+                {"name": "Am-shape full", "position": "R5 full", "movable": True,
                  "offsets": [None, 0, 2, 2, 1, 0], "root_string": 5},
+                {"name": "Dm-shape", "position": "R4", "movable": True,
+                 "offsets": [None, None, 0, 2, 3, 1], "root_string": 4},
             ],
             "7": [
-                {"frets": [None, 0, 2, 0, 2, 0], "name": "A7", "position": "abierto", "movable": False},
-                {"frets": [None, 2, 1, 2, 0, 2], "name": "B7", "position": "abierto", "movable": False},
-                {"frets": [None, 3, 2, 3, 1, 0], "name": "C7", "position": "abierto", "movable": False},
-                {"frets": [None, None, 0, 2, 1, 2], "name": "D7", "position": "abierto", "movable": False},
-                {"frets": [0, 2, 0, 1, 0, 0], "name": "E7", "position": "abierto", "movable": False},
-                {"frets": [3, 2, 0, 0, 0, 1], "name": "G7", "position": "abierto", "movable": False},
+                {"name": "E7-shape full", "position": "R6 full", "movable": True,
+                 "offsets": [0, 2, 0, 1, 0, 0], "root_string": 6},
+                {"name": "A7-shape", "position": "R5", "movable": True,
+                 "offsets": [None, 0, 2, 0, 2, 0], "root_string": 5},
+                {"name": "D7-shape", "position": "R4", "movable": True,
+                 "offsets": [None, None, 0, 2, 1, 2], "root_string": 4},
             ],
             "m7": [
-                {"frets": [None, 0, 2, 0, 1, 0], "name": "Am7", "position": "abierto", "movable": False},
-                {"frets": [None, None, 0, 2, 1, 1], "name": "Dm7", "position": "abierto", "movable": False},
-                {"frets": [0, 2, 2, 0, 3, 0], "name": "Em7", "position": "abierto", "movable": False},
-                {"frets": [None, 2, 0, 2, 0, 2], "name": "Bm7", "position": "abierto", "movable": False},
+                {"name": "Em7-shape full", "position": "R6 full", "movable": True,
+                 "offsets": [0, 2, 0, 0, 0, 0], "root_string": 6},
+                {"name": "Am7-shape", "position": "R5", "movable": True,
+                 "offsets": [None, 0, 2, 0, 1, 0], "root_string": 5},
             ],
             "maj7": [
-                {"frets": [None, 3, 2, 0, 0, 0], "name": "Cmaj7", "position": "abierto", "movable": False},
-                {"frets": [None, None, 0, 2, 2, 2], "name": "Dmaj7", "position": "abierto", "movable": False},
-                {"frets": [1, None, 2, 2, 1, 0], "name": "Fmaj7", "position": "abierto", "movable": False},
-                {"frets": [3, 2, 0, 0, 0, 2], "name": "Gmaj7", "position": "abierto", "movable": False},
-                {"frets": [None, 0, 2, 1, 2, 0], "name": "Amaj7", "position": "abierto", "movable": False},
+                {"name": "maj7 R6 (DannyLux)", "position": "R6 slim", "movable": True,
+                 "offsets": [0, None, 1, 1, 0, None], "root_string": 6},
+                {"name": "Amaj7-shape", "position": "R5", "movable": True,
+                 "offsets": [None, 0, 2, 1, 2, 0], "root_string": 5},
             ],
             "dim": [
-                {"frets": [None, 2, 3, 4, 3, None], "name": "Bdim", "position": "pos 2", "movable": False},
-                {"frets": [None, 3, 4, 5, 4, None], "name": "Cdim", "position": "pos 3", "movable": False},
+                {"name": "dim R5", "position": "R5", "movable": True,
+                 "offsets": [None, 0, 1, 2, 1, None], "root_string": 5},
             ],
             "aug": [
-                {"frets": [None, 3, 2, 1, 1, 0], "name": "Caug", "position": "abierto", "movable": False},
-                {"frets": [0, 3, 2, 1, 1, 0], "name": "Eaug", "position": "abierto", "movable": False},
+                {"name": "aug R5", "position": "R5", "movable": True,
+                 "offsets": [None, 0, 3, 2, 2, None], "root_string": 5},
             ],
             "sus2": [
-                {"frets": [None, 0, 2, 2, 0, 0], "name": "Asus2", "position": "abierto", "movable": False},
-                {"frets": [None, None, 0, 2, 3, 0], "name": "Dsus2", "position": "abierto", "movable": False},
-                {"frets": [0, 2, 4, 4, 0, 0], "name": "Esus2", "position": "abierto", "movable": False},
+                {"name": "sus2 R6", "position": "R6", "movable": True,
+                 "offsets": [0, 2, 2, -1, 0, 0], "root_string": 6},
+                {"name": "sus2 R5", "position": "R5", "movable": True,
+                 "offsets": [None, 0, 2, 2, 0, 0], "root_string": 5},
             ],
             "sus4": [
-                {"frets": [None, 0, 2, 2, 3, 0], "name": "Asus4", "position": "abierto", "movable": False},
-                {"frets": [None, None, 0, 2, 3, 3], "name": "Dsus4", "position": "abierto", "movable": False},
-                {"frets": [0, 2, 2, 2, 0, 0], "name": "Esus4", "position": "abierto", "movable": False},
+                {"name": "sus4 R6", "position": "R6", "movable": True,
+                 "offsets": [0, 2, 2, 2, 0, 0], "root_string": 6},
+                {"name": "sus4 R5", "position": "R5", "movable": True,
+                 "offsets": [None, 0, 2, 2, 3, 0], "root_string": 5},
             ],
         },
     },
 
-    # ----- TUMBADOS: Barre E/A shapes + open (Natanael Cano, Junior H) -----
+    # ----- TUMBADOS: Barre E/A shapes (Natanael Cano, Junior H) -----
     "tumbados": {
         "name": "Corridos Tumbados",
-        "description": "Formas con cejilla clásicas E/A + acordes abiertos. El sonido de Natanael Cano, Junior H, Jasiel Nuñez.",
+        "description": "Formas con cejilla E/A, sin cuerdas al aire. El sonido de Natanael Cano, Junior H, Jasiel Nuñez.",
         "artists": ["Natanael Cano", "Junior H", "Jasiel Nuñez", "Peso Pluma"],
         "qualities": {
             "major": [
-                {"frets": [0, None, 0, 2, 2, 1], "name": "E-shape barre", "position": "cejilla R6", "movable": True,
-                 "offsets": [0, None, 2, 2, 1, 0], "root_string": 6},
-                {"frets": [None, 0, 2, 2, 2, 0], "name": "A-shape barre", "position": "cejilla R5", "movable": True,
+                {"name": "E-shape full", "position": "R6 full", "movable": True,
+                 "offsets": [0, 2, 2, 1, 0, 0], "root_string": 6},
+                {"name": "E-shape slim", "position": "R6 slim", "movable": True,
+                 "offsets": [0, None, 2, 1, 0, None], "root_string": 6},
+                {"name": "A-shape full", "position": "R5 full", "movable": True,
                  "offsets": [None, 0, 2, 2, 2, 0], "root_string": 5},
-                {"frets": [None, 3, 2, 0, 1, 0], "name": "C abierto", "position": "abierto", "movable": False},
-                {"frets": [None, None, 0, 2, 3, 2], "name": "D abierto", "position": "abierto", "movable": False},
-                {"frets": [3, 2, 0, 0, 0, 3], "name": "G abierto", "position": "abierto", "movable": False},
+                {"name": "A-shape slim", "position": "R5 slim", "movable": True,
+                 "offsets": [None, 0, 2, 2, 2, None], "root_string": 5},
+                {"name": "D-shape", "position": "R4", "movable": True,
+                 "offsets": [None, None, 0, 2, 3, 2], "root_string": 4},
             ],
             "minor": [
-                {"frets": [0, None, 0, 2, 2, 0], "name": "Em-shape barre", "position": "cejilla R6", "movable": True,
-                 "offsets": [0, None, 2, 2, 0, 0], "root_string": 6},
-                {"frets": [None, 0, 2, 2, 1, 0], "name": "Am-shape barre", "position": "cejilla R5", "movable": True,
+                {"name": "Em-shape full", "position": "R6 full", "movable": True,
+                 "offsets": [0, 2, 2, 0, 0, 0], "root_string": 6},
+                {"name": "Am-shape full", "position": "R5 full", "movable": True,
                  "offsets": [None, 0, 2, 2, 1, 0], "root_string": 5},
+                {"name": "Dm-shape", "position": "R4", "movable": True,
+                 "offsets": [None, None, 0, 2, 3, 1], "root_string": 4},
             ],
             "7": [
-                {"frets": [0, None, 0, 2, 0, 1], "name": "E7-shape barre", "position": "cejilla R6", "movable": True,
-                 "offsets": [0, None, 2, 2, -1, 0], "root_string": 6},
-                {"frets": [None, 0, 2, 0, 2, 0], "name": "A7-shape barre", "position": "cejilla R5", "movable": True,
+                {"name": "E7-shape full", "position": "R6 full", "movable": True,
+                 "offsets": [0, 2, 0, 1, 0, 0], "root_string": 6},
+                {"name": "A7-shape", "position": "R5", "movable": True,
                  "offsets": [None, 0, 2, 0, 2, 0], "root_string": 5},
             ],
             "m7": [
-                {"frets": [0, None, 0, 2, 0, 0], "name": "Em7-shape barre", "position": "cejilla R6", "movable": True,
-                 "offsets": [0, None, 2, 2, -1, -1], "root_string": 6},
-                {"frets": [None, 0, 2, 0, 1, 0], "name": "Am7-shape barre", "position": "cejilla R5", "movable": True,
+                {"name": "Em7-shape full", "position": "R6 full", "movable": True,
+                 "offsets": [0, 2, 0, 0, 0, 0], "root_string": 6},
+                {"name": "Am7-shape", "position": "R5", "movable": True,
                  "offsets": [None, 0, 2, 0, 1, 0], "root_string": 5},
             ],
             "maj7": [
-                {"frets": [None, 3, 2, 0, 0, 0], "name": "Cmaj7", "position": "abierto", "movable": False},
-                {"frets": [0, None, 0, 2, 0, 0], "name": "E-shape maj7 barre", "position": "cejilla R6", "movable": True,
-                 "offsets": [0, None, 2, 2, -1, -1], "root_string": 6},
+                {"name": "maj7 R6 (DannyLux)", "position": "R6 slim", "movable": True,
+                 "offsets": [0, None, 1, 1, 0, None], "root_string": 6},
+                {"name": "Amaj7-shape", "position": "R5", "movable": True,
+                 "offsets": [None, 0, 2, 1, 2, 0], "root_string": 5},
             ],
         },
     },
@@ -1083,66 +1088,63 @@ PRESET_SHAPES = {
         "artists": [],
         "qualities": {
             "power5": [
-                {"frets": [0, None, 2, 2, None, None], "name": "E5 power", "position": "R6", "movable": True,
-                 "offsets": [0, None, 2, 2, None, None], "root_string": 6},
-                {"frets": [None, 0, 2, 2, None, None], "name": "A5 power", "position": "R5", "movable": True,
+                {"name": "E5 power", "position": "R6", "movable": True,
+                 "offsets": [0, 2, 2, None, None, None], "root_string": 6},
+                {"name": "A5 power", "position": "R5", "movable": True,
                  "offsets": [None, 0, 2, 2, None, None], "root_string": 5},
-                {"frets": [0, None, 2, 2, 2, None], "name": "E5 power + octava", "position": "R6", "movable": True,
-                 "offsets": [0, None, 2, 2, 2, None], "root_string": 6},
+                {"name": "E5 power + oct", "position": "R6 oct", "movable": True,
+                 "offsets": [0, 2, 2, None, None, 0], "root_string": 6},
             ],
             "minor": [
-                {"frets": [0, None, 0, 2, 2, 0], "name": "Em-shape barre", "position": "cejilla R6", "movable": True,
-                 "offsets": [0, None, 2, 2, 0, 0], "root_string": 6},
-                {"frets": [None, 0, 2, 2, 1, 0], "name": "Am-shape barre", "position": "cejilla R5", "movable": True,
+                {"name": "Em-shape full", "position": "R6 full", "movable": True,
+                 "offsets": [0, 2, 2, 0, 0, 0], "root_string": 6},
+                {"name": "Am-shape full", "position": "R5 full", "movable": True,
                  "offsets": [None, 0, 2, 2, 1, 0], "root_string": 5},
             ],
             "7": [
-                {"frets": [0, None, 0, 2, 0, 1], "name": "E7 barre", "position": "cejilla R6", "movable": True,
-                 "offsets": [0, None, 2, 2, -1, 0], "root_string": 6},
+                {"name": "E7-shape full", "position": "R6 full", "movable": True,
+                 "offsets": [0, 2, 0, 1, 0, 0], "root_string": 6},
             ],
             "m7": [
-                {"frets": [0, None, 0, 2, 0, 0], "name": "Em7 barre", "position": "cejilla R6", "movable": True,
-                 "offsets": [0, None, 2, 2, -1, -1], "root_string": 6},
+                {"name": "Em7-shape full", "position": "R6 full", "movable": True,
+                 "offsets": [0, 2, 0, 0, 0, 0], "root_string": 6},
             ],
         },
     },
 
-    # ----- REGIONAL: Formas tradicionales -----
+    # ----- REGIONAL: Formas movibles tradicionales -----
     "regional": {
         "name": "Regional Mexicano",
-        "description": "Formas tradicionales abiertas y con cejilla básica. El sonido clásico del regional.",
+        "description": "Formas movibles con cejilla para el sonido clásico del regional. Sin cuerdas al aire.",
         "artists": [],
         "qualities": {
             "major": [
-                {"frets": [None, 3, 2, 0, 1, 0], "name": "C", "position": "abierto", "movable": False},
-                {"frets": [None, None, 0, 2, 3, 2], "name": "D", "position": "abierto", "movable": False},
-                {"frets": [0, 2, 2, 1, 0, 0], "name": "E", "position": "abierto", "movable": False},
-                {"frets": [3, 2, 0, 0, 0, 3], "name": "G", "position": "abierto", "movable": False},
-                {"frets": [None, 0, 2, 2, 2, 0], "name": "A", "position": "abierto", "movable": False},
-                {"frets": [0, None, 0, 2, 2, 1], "name": "E-shape barre", "position": "cejilla R6", "movable": True,
-                 "offsets": [0, None, 2, 2, 1, 0], "root_string": 6},
+                {"name": "E-shape full", "position": "R6 full", "movable": True,
+                 "offsets": [0, 2, 2, 1, 0, 0], "root_string": 6},
+                {"name": "A-shape full", "position": "R5 full", "movable": True,
+                 "offsets": [None, 0, 2, 2, 2, 0], "root_string": 5},
+                {"name": "D-shape", "position": "R4", "movable": True,
+                 "offsets": [None, None, 0, 2, 3, 2], "root_string": 4},
             ],
             "minor": [
-                {"frets": [None, 0, 2, 2, 1, 0], "name": "Am", "position": "abierto", "movable": False},
-                {"frets": [None, None, 0, 2, 3, 1], "name": "Dm", "position": "abierto", "movable": False},
-                {"frets": [0, 2, 2, 0, 0, 0], "name": "Em", "position": "abierto", "movable": False},
-                {"frets": [0, None, 0, 2, 2, 0], "name": "Em-shape barre", "position": "cejilla R6", "movable": True,
-                 "offsets": [0, None, 2, 2, 0, 0], "root_string": 6},
+                {"name": "Em-shape full", "position": "R6 full", "movable": True,
+                 "offsets": [0, 2, 2, 0, 0, 0], "root_string": 6},
+                {"name": "Am-shape full", "position": "R5 full", "movable": True,
+                 "offsets": [None, 0, 2, 2, 1, 0], "root_string": 5},
             ],
             "7": [
-                {"frets": [None, 0, 2, 0, 2, 0], "name": "A7", "position": "abierto", "movable": False},
-                {"frets": [None, 2, 1, 2, 0, 2], "name": "B7", "position": "abierto", "movable": False},
-                {"frets": [0, 2, 0, 1, 0, 0], "name": "E7", "position": "abierto", "movable": False},
-                {"frets": [None, None, 0, 2, 1, 2], "name": "D7", "position": "abierto", "movable": False},
-                {"frets": [3, 2, 0, 0, 0, 1], "name": "G7", "position": "abierto", "movable": False},
+                {"name": "E7-shape full", "position": "R6 full", "movable": True,
+                 "offsets": [0, 2, 0, 1, 0, 0], "root_string": 6},
+                {"name": "A7-shape", "position": "R5", "movable": True,
+                 "offsets": [None, 0, 2, 0, 2, 0], "root_string": 5},
             ],
             "dim": [
-                {"frets": [None, 2, 3, 4, 3, None], "name": "Bdim", "position": "pos 2", "movable": False},
-                {"frets": [None, 3, 4, 5, 4, None], "name": "Cdim", "position": "pos 3", "movable": False},
+                {"name": "dim R5", "position": "R5", "movable": True,
+                 "offsets": [None, 0, 1, 2, 1, None], "root_string": 5},
             ],
             "aug": [
-                {"frets": [None, 3, 2, 1, 1, 0], "name": "Caug", "position": "abierto", "movable": False},
-                {"frets": [0, 3, 2, 1, 1, 0], "name": "Eaug", "position": "abierto", "movable": False},
+                {"name": "aug R5", "position": "R5", "movable": True,
+                 "offsets": [None, 0, 3, 2, 2, None], "root_string": 5},
             ],
         },
     },
@@ -1162,109 +1164,74 @@ PRESET_SHAPES = {
         "artists": ["Laufey", "Jazz Standards"],
         "qualities": {
             "maj7": [
-                # Shell voicing R6: R-7-3
                 {"name": "Shell R6 (R-7-3)", "position": "R6 shell", "movable": True,
-                 "offsets": [0, None, None, None, 0, 1], "root_string": 6,
-                 "frets": [0, None, None, None, 0, 1]},
-                # Shell voicing R5: R-3-7
+                 "offsets": [0, None, None, None, 0, 1], "root_string": 6},
                 {"name": "Shell R5 (R-3-7)", "position": "R5 shell", "movable": True,
-                 "offsets": [None, 0, None, None, 2, 0], "root_string": 5,
-                 "frets": [None, 0, None, None, 2, 0]},
-                # Drop 2 R5
+                 "offsets": [None, 0, None, None, 2, 0], "root_string": 5},
                 {"name": "Drop 2 R5", "position": "drop 2", "movable": True,
-                 "offsets": [None, 0, 2, 1, 2, None], "root_string": 5,
-                 "frets": [None, 0, 2, 1, 2, None]},
-                # Drop 2 R4
+                 "offsets": [None, 0, 2, 1, 2, None], "root_string": 5},
                 {"name": "Drop 2 R4", "position": "drop 2", "movable": True,
-                 "offsets": [None, None, 0, 2, 2, 2], "root_string": 4,
-                 "frets": [None, None, 0, 2, 2, 2]},
+                 "offsets": [None, None, 0, 2, 2, 2], "root_string": 4},
             ],
             "m7": [
-                # Shell R6: R-b7-b3
                 {"name": "Shell R6 (R-b7-b3)", "position": "R6 shell", "movable": True,
-                 "offsets": [0, None, None, None, -1, 0], "root_string": 6,
-                 "frets": [0, None, None, None, -1, 0]},
-                # Shell R5: R-b3-b7
+                 "offsets": [0, None, None, None, -1, 0], "root_string": 6},
                 {"name": "Shell R5 (R-b3-b7)", "position": "R5 shell", "movable": True,
-                 "offsets": [None, 0, None, None, 1, -1], "root_string": 5,
-                 "frets": [None, 0, None, None, 1, -1]},
-                # Drop 2 R5
+                 "offsets": [None, 0, None, None, 1, -1], "root_string": 5},
                 {"name": "Drop 2 R5", "position": "drop 2", "movable": True,
-                 "offsets": [None, 0, 2, 0, 1, None], "root_string": 5,
-                 "frets": [None, 0, 2, 0, 1, None]},
+                 "offsets": [None, 0, 2, 0, 1, None], "root_string": 5},
             ],
             "7": [
-                # Shell R6: R-b7-3
                 {"name": "Shell R6 (R-b7-3)", "position": "R6 shell", "movable": True,
-                 "offsets": [0, None, None, None, -1, 1], "root_string": 6,
-                 "frets": [0, None, None, None, -1, 1]},
-                # Shell R5: R-3-b7
+                 "offsets": [0, None, None, None, -1, 1], "root_string": 6},
                 {"name": "Shell R5 (R-3-b7)", "position": "R5 shell", "movable": True,
-                 "offsets": [None, 0, None, None, 2, -1], "root_string": 5,
-                 "frets": [None, 0, None, None, 2, -1]},
-                # Drop 2 R5
+                 "offsets": [None, 0, None, None, 2, -1], "root_string": 5},
                 {"name": "Drop 2 R5", "position": "drop 2", "movable": True,
-                 "offsets": [None, 0, 2, 0, 2, None], "root_string": 5,
-                 "frets": [None, 0, 2, 0, 2, None]},
+                 "offsets": [None, 0, 2, 0, 2, None], "root_string": 5},
             ],
             "m7b5": [
-                # Drop 2 R5
                 {"name": "Drop 2 R5", "position": "drop 2", "movable": True,
-                 "offsets": [None, 0, 1, 0, 1, None], "root_string": 5,
-                 "frets": [None, 0, 1, 0, 1, None]},
-                # Drop 2 R4
+                 "offsets": [None, 0, 1, 0, 1, None], "root_string": 5},
                 {"name": "Drop 2 R4", "position": "drop 2", "movable": True,
-                 "offsets": [None, None, 0, 1, 1, 1], "root_string": 4,
-                 "frets": [None, None, 0, 1, 1, 1]},
+                 "offsets": [None, None, 0, 1, 1, 1], "root_string": 4},
             ],
             "dim7": [
                 {"name": "dim7 R5", "position": "R5", "movable": True,
-                 "offsets": [None, 0, 1, -1, 1, None], "root_string": 5,
-                 "frets": [None, 0, 1, -1, 1, None]},
+                 "offsets": [None, 0, 1, -1, 1, None], "root_string": 5},
                 {"name": "dim7 R4", "position": "R4", "movable": True,
-                 "offsets": [None, None, 0, 1, 0, 1], "root_string": 4,
-                 "frets": [None, None, 0, 1, 0, 1]},
+                 "offsets": [None, None, 0, 1, 0, 1], "root_string": 4},
             ],
             "9": [
                 {"name": "9 R5 (jazz)", "position": "R5", "movable": True,
-                 "offsets": [None, 0, -1, 0, 0, None], "root_string": 5,
-                 "frets": [None, 0, -1, 0, 0, None]},
+                 "offsets": [None, 0, -1, 0, 0, None], "root_string": 5},
                 {"name": "9 R6", "position": "R6", "movable": True,
-                 "offsets": [0, None, 0, 1, 0, 2], "root_string": 6,
-                 "frets": [0, None, 0, 1, 0, 2]},
+                 "offsets": [0, None, 0, 1, 0, 2], "root_string": 6},
             ],
             "13": [
                 {"name": "13 R5", "position": "R5", "movable": True,
-                 "offsets": [None, 0, 2, 0, 2, 2], "root_string": 5,
-                 "frets": [None, 0, 2, 0, 2, 2]},
+                 "offsets": [None, 0, 2, 0, 2, 2], "root_string": 5},
                 {"name": "13 R6", "position": "R6", "movable": True,
-                 "offsets": [0, None, 0, 1, 2, None], "root_string": 6,
-                 "frets": [0, None, 0, 1, 2, None]},
+                 "offsets": [0, None, 0, 1, 2, None], "root_string": 6},
             ],
             "maj9": [
                 {"name": "maj9 R5", "position": "R5", "movable": True,
-                 "offsets": [None, 0, 2, 1, 0, 0], "root_string": 5,
-                 "frets": [None, 0, 2, 1, 0, 0]},
+                 "offsets": [None, 0, 2, 1, 0, 0], "root_string": 5},
             ],
             "m9": [
                 {"name": "m9 R5", "position": "R5", "movable": True,
-                 "offsets": [None, 0, 2, 0, 0, 0], "root_string": 5,
-                 "frets": [None, 0, 2, 0, 0, 0]},
+                 "offsets": [None, 0, 2, 0, 0, 0], "root_string": 5},
             ],
             "7#5": [
                 {"name": "7#5 R5", "position": "R5", "movable": True,
-                 "offsets": [None, 0, 3, 0, 2, None], "root_string": 5,
-                 "frets": [None, 0, 3, 0, 2, None]},
+                 "offsets": [None, 0, 3, 0, 2, None], "root_string": 5},
             ],
             "7b9": [
                 {"name": "7b9 R5", "position": "R5", "movable": True,
-                 "offsets": [None, 0, -1, 0, -1, None], "root_string": 5,
-                 "frets": [None, 0, -1, 0, -1, None]},
+                 "offsets": [None, 0, -1, 0, -1, None], "root_string": 5},
             ],
             "7#9": [
                 {"name": "7#9 R6 (Hendrix)", "position": "R6", "movable": True,
-                 "offsets": [0, None, 0, 0, 0, 1], "root_string": 6,
-                 "frets": [0, None, 0, 0, 0, 1]},
+                 "offsets": [0, None, 0, 0, 0, 1], "root_string": 6},
             ],
         },
     },
@@ -1302,7 +1269,7 @@ def _transpose_preset_shape(shape: dict, root: str) -> dict:
     """Transpose a movable preset shape to a specific root note."""
     root_pc = note_to_pc(root)
     root_string = shape.get("root_string", 6)
-    offsets = shape.get("offsets", shape["frets"])
+    offsets = shape.get("offsets") or shape.get("frets")
 
     if root_string == 6:
         family = "R6"
@@ -1352,10 +1319,15 @@ def get_preset_styles() -> list[dict]:
 def get_preset_shapes(style: str, quality: str = None, root: str = None) -> dict:
     """
     Get preset shapes for a style, optionally filtered by quality and transposed to root.
+    All shapes are movable — root defaults to 'D' when not provided.
     Returns dict with style metadata and shapes.
     """
     if style not in PRESET_SHAPES:
         raise ValueError(f"Unknown style: {style}")
+
+    # Default root to D so all shapes render at a playable position
+    if not root:
+        root = "D"
 
     style_data = PRESET_SHAPES[style]
     result = {
@@ -1363,6 +1335,7 @@ def get_preset_shapes(style: str, quality: str = None, root: str = None) -> dict
         "name": style_data["name"],
         "description": style_data["description"],
         "artists": style_data.get("artists", []),
+        "root": root,
         "qualities": {},
     }
 
@@ -1374,24 +1347,16 @@ def get_preset_shapes(style: str, quality: str = None, root: str = None) -> dict
 
         shapes = []
         for shape in style_data["qualities"][q]:
+            transposed = _transpose_preset_shape(shape, root)
             shape_out = {
                 "name": shape["name"],
                 "position": shape["position"],
-                "movable": shape.get("movable", False),
+                "movable": True,
+                "frets": transposed["frets"],
+                "min_fret": transposed["min_fret"],
+                "max_fret": transposed["max_fret"],
+                "root": root,
             }
-
-            if root and shape.get("movable", False):
-                transposed = _transpose_preset_shape(shape, root)
-                shape_out["frets"] = transposed["frets"]
-                shape_out["min_fret"] = transposed["min_fret"]
-                shape_out["max_fret"] = transposed["max_fret"]
-                shape_out["root"] = root
-            else:
-                shape_out["frets"] = shape["frets"]
-                sounding = [f for f in shape["frets"] if f is not None]
-                shape_out["min_fret"] = min(sounding) if sounding else 0
-                shape_out["max_fret"] = max(sounding) if sounding else 0
-
             shapes.append(shape_out)
 
         result["qualities"][q] = shapes
