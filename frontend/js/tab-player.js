@@ -13,6 +13,9 @@ const TabPlayer = (() => {
     let _onBeat    = null;
     let _onStop    = null;
     let _playing   = false;
+    let _loopTab   = null;
+    let _loopStart = 0;
+    let _loopOpts  = {};
 
     // ── Synth setup ────────────────────────────────────────────
 
@@ -137,22 +140,26 @@ const TabPlayer = (() => {
                         const noteDur = Math.max(0.05, durSec * 0.9);
 
                         if (note.slide) {
-                            // Slide: glide frequency
+                            // Slide: play start pitch then target pitch
+                            const dir = (note.slide === 'up' || note.slide === 'inFromBelow' || note.slide === 'outUp') ? 1 : -1;
+                            const slideMidi = TabModel.parseNote(pitch) + dir * 2;
+                            const slideFrom = TabModel.midiToNote(slideMidi);
                             const slideId = Tone.Transport.schedule((tm) => {
-                                synth.triggerAttack(pitch, tm, attackVel);
-                                // Glide up or down by 2 semitones
-                                const dir = (note.slide === 'up' || note.slide === 'inFromBelow' || note.slide === 'outUp') ? 1 : -1;
-                                const startFreq = freq * Math.pow(2, -dir * 2 / 12);
-                                // Frequency ramp not directly on PolySynth, use pitch
-                                synth.triggerRelease(pitch, tm + noteDur);
+                                synth.triggerAttackRelease(slideFrom, noteDur * 0.3, tm, attackVel * 0.6);
+                                synth.triggerAttackRelease(pitch, noteDur * 0.7, tm + noteDur * 0.3, attackVel);
                             }, beatTime);
                             _scheduled.push(slideId);
                         } else if (note.bend) {
-                            // Bend: pitch shift
+                            // Bend: play base then bent pitch; if release, return
                             const semitones = note.bend.semitones || 1;
+                            const bentMidi = TabModel.parseNote(pitch) + Math.round(semitones);
+                            const bentPitch = TabModel.midiToNote(bentMidi);
                             const noteId = Tone.Transport.schedule((tm) => {
-                                synth.triggerAttack(pitch, tm, attackVel);
-                                synth.triggerRelease(pitch, tm + noteDur);
+                                synth.triggerAttackRelease(pitch, noteDur * 0.3, tm, attackVel);
+                                synth.triggerAttackRelease(bentPitch, noteDur * (note.bend.release ? 0.4 : 0.7), tm + noteDur * 0.3, attackVel * 0.9);
+                                if (note.bend.release) {
+                                    synth.triggerAttackRelease(pitch, noteDur * 0.3, tm + noteDur * 0.7, attackVel * 0.7);
+                                }
                             }, beatTime);
                             _scheduled.push(noteId);
                         } else if (note.vibrato) {
@@ -175,11 +182,30 @@ const TabPlayer = (() => {
             }
         }
 
-        // Schedule stop at end
-        const stopId = Tone.Transport.schedule(() => {
-            stop();
-        }, time + 0.1);
-        _scheduled.push(stopId);
+        // Schedule stop or loop at end
+        if (opts.loop) {
+            _loopTab = tab;
+            _loopStart = startMeasure;
+            _loopOpts = opts;
+            const loopId = Tone.Transport.schedule(() => {
+                Tone.Transport.stop();
+                Tone.Transport.cancel();
+                _scheduled = [];
+                if (_synth) _synth.releaseAll();
+                // Re-schedule from start
+                if (_playing) {
+                    setTimeout(() => {
+                        if (_playing) play(tab, startMeasure, opts);
+                    }, 50);
+                }
+            }, time + 0.05);
+            _scheduled.push(loopId);
+        } else {
+            const stopId = Tone.Transport.schedule(() => {
+                stop();
+            }, time + 0.1);
+            _scheduled.push(stopId);
+        }
 
         // Start
         Tone.start().then(() => {

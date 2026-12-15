@@ -61,6 +61,10 @@ const TabEditor = (() => {
             <div class="tab-toolbar-left">
                 <button class="tab-btn tab-btn-play" title="Tocar (Espacio)">▶ Tocar</button>
                 <button class="tab-btn tab-btn-stop" title="Detener" style="display:none">■ Stop</button>
+                <label class="tab-toolbar-item tab-loop-label">
+                    <input type="checkbox" class="tab-loop-cb">
+                    <span>↻ Loop</span>
+                </label>
                 <label class="tab-toolbar-item">
                     <span>Compás</span>
                     <select class="tab-select tab-meter">
@@ -136,6 +140,7 @@ const TabEditor = (() => {
         techBar.className = 'tab-tech-bar';
         const techniques = [
             { key: 'slide-up', label: '/', title: 'Slide arriba (/)' },
+            { key: 'slide-down', label: '\\', title: 'Slide abajo (y / \\)' },
             { key: 'hammer', label: 'H', title: 'Hammer-on (H)' },
             { key: 'pull', label: 'P', title: 'Pull-off (P)' },
             { key: 'bend', label: 'B', title: 'Bend (B)' },
@@ -361,6 +366,10 @@ const TabEditor = (() => {
                 state.setTechnique(cursor.measure, cursor.beat, cursor.string,
                     'slide', note?.slide === 'up' ? null : 'up');
                 break;
+            case 'slide-down':
+                state.setTechnique(cursor.measure, cursor.beat, cursor.string,
+                    'slide', note?.slide === 'down' ? null : 'down');
+                break;
             case 'hammer':
                 state.setTechnique(cursor.measure, cursor.beat, cursor.string,
                     'legato', note?.legato === 'hammer' ? null : 'hammer');
@@ -378,9 +387,26 @@ const TabEditor = (() => {
                     'bend', next ? { semitones: next } : null);
                 break;
             }
+            case 'bend-release': {
+                // Shift+B: toggle release on existing bend
+                if (note?.bend) {
+                    state.setTechnique(cursor.measure, cursor.beat, cursor.string,
+                        'bend', { semitones: note.bend.semitones, release: !note.bend.release });
+                } else {
+                    // No bend yet, add bend with release
+                    state.setTechnique(cursor.measure, cursor.beat, cursor.string,
+                        'bend', { semitones: 1, release: true });
+                }
+                break;
+            }
             case 'vibrato':
                 state.setTechnique(cursor.measure, cursor.beat, cursor.string,
                     'vibrato', note?.vibrato === 'slight' ? 'wide' : note?.vibrato === 'wide' ? null : 'slight');
+                break;
+            case 'vibrato-wide':
+                // Shift+V: go directly to wide
+                state.setTechnique(cursor.measure, cursor.beat, cursor.string,
+                    'vibrato', note?.vibrato === 'wide' ? null : 'wide');
                 break;
             case 'tie':
                 state.setTechnique(cursor.measure, cursor.beat, cursor.string,
@@ -524,6 +550,13 @@ const TabEditor = (() => {
                 applyTechnique('slide-up');
                 break;
 
+            case 'y':
+            case 'Y':
+            case '\\':
+                e.preventDefault();
+                applyTechnique('slide-down');
+                break;
+
             case 'h':
             case 'H':
                 e.preventDefault();
@@ -539,13 +572,21 @@ const TabEditor = (() => {
             case 'b':
             case 'B':
                 e.preventDefault();
-                applyTechnique('bend');
+                if (e.shiftKey) {
+                    applyTechnique('bend-release');
+                } else {
+                    applyTechnique('bend');
+                }
                 break;
 
             case 'v':
             case 'V':
                 e.preventDefault();
-                applyTechnique('vibrato');
+                if (e.shiftKey) {
+                    applyTechnique('vibrato-wide');
+                } else {
+                    applyTechnique('vibrato');
+                }
                 break;
 
             case 'l':
@@ -627,8 +668,10 @@ const TabEditor = (() => {
         if (typeof TabPlayer !== 'undefined') {
             const tab = state.getTab();
             const metroCb = rootEl?.querySelector('.tab-metronome-cb')?.checked || false;
+            const loopCb = rootEl?.querySelector('.tab-loop-cb')?.checked || false;
             TabPlayer.play(tab, cursor.measure, {
                 metronome: metroCb,
+                loop: loopCb,
                 onBeat: (m, b) => {
                     cursor.measure = m;
                     cursor.beat = b;
