@@ -103,6 +103,17 @@ class SongChord(BaseModel):
     octave: int = 0
     passing: bool = False
 
+class SongSection(BaseModel):
+    name: str
+    chords: list[SongChord]
+
+class SongExample(BaseModel):
+    title: str
+    artist: str
+    key: str
+    sections: list[SongSection]
+    requinto: dict | None = None
+
 class GuitarIdentifyRequest(BaseModel):
     frets: list[int | None]  # 6 elements
 
@@ -1091,8 +1102,9 @@ def api_guitar_lessons():
 def api_guitar_songs():
     """Get song examples with voicing maps."""
     songs = guitar.get_song_examples()
-    # Ensure chord dicts include shape_id/octave/passing with defaults
+    # Ensure chord dicts include shape_id/octave/passing/requinto with defaults
     for song in songs:
+        song.setdefault("requinto", None)
         for section in song.get("sections", []):
             for chord in section.get("chords", []):
                 chord.setdefault("shape_id", None)

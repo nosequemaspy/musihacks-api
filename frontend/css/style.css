@@ -7680,6 +7680,25 @@ footer {
     border-color: #e0565b;
 }
 
+/* Song requinto button */
+.song-requinto-btn {
+    display: inline-block;
+    margin-top: 18px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-muted);
+    padding: 8px 16px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-family: inherit;
+    transition: all 0.15s;
+}
+.song-requinto-btn:hover {
+    color: #e0565b;
+    border-color: #e0565b;
+}
+
 /* Guitar back button */
 .guitar-back {
     background: none;

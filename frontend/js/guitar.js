@@ -603,6 +603,11 @@ const Guitar = (() => {
             });
         });
 
+        // Build progression string from song chords (one bar per section chord)
+        const songProgression = (song.sections || [])
+            .map(sec => (sec.chords || []).filter(c => !c.passing).map(c => c.symbol).join(' '))
+            .join(' | ');
+
         container.innerHTML = `
             <button class="btn-back guitar-back">&larr; Canciones</button>
             <div class="song-map-header">
@@ -612,8 +617,28 @@ const Guitar = (() => {
             <div id="song-sections"></div>
             <h3 class="song-chosen-title">Formas elegidas</h3>
             <div class="song-chosen-row" id="song-chosen"></div>
+            <button class="song-requinto-btn" id="song-requinto-btn">Requinto (melod\u00eda \u2192 3ras/6tas)</button>
+            <div id="song-requinto-panel" class="formas-panel formas-panel--hidden"></div>
         `;
         container.querySelector('.guitar-back').addEventListener('click', renderSongsList);
+
+        // Requinto button: toggle panel + mount if first time
+        let requintoMounted = false;
+        container.querySelector('#song-requinto-btn').addEventListener('click', () => {
+            const panel = document.getElementById('song-requinto-panel');
+            const isHidden = panel.classList.toggle('formas-panel--hidden');
+            if (!isHidden && !requintoMounted) {
+                requintoMounted = true;
+                panel.style.setProperty('--accent', '#e0565b');
+                ChordShapes.mountRequinto(panel, {
+                    progression: songProgression,
+                    onChange: (state) => {
+                        song._requinto = state;
+                        saveSongShapes(song);
+                    }
+                });
+            }
+        });
 
         const sectionsDiv = document.getElementById('song-sections');
 
@@ -738,7 +763,7 @@ const Guitar = (() => {
         refreshChosen();
     }
 
-    // Persist chosen shapes to localStorage
+    // Persist chosen shapes + requinto to localStorage
     const SONG_SHAPES_KEY = 'musihacks_song_shapes';
     function saveSongShapes(song) {
         const store = JSON.parse(localStorage.getItem(SONG_SHAPES_KEY) || '{}');
@@ -751,15 +776,20 @@ const Guitar = (() => {
                 }
             });
         });
-        store[key] = shapes;
+        const entry = { shapes };
+        if (song._requinto) entry.requinto = song._requinto;
+        store[key] = entry;
         localStorage.setItem(SONG_SHAPES_KEY, JSON.stringify(store));
     }
 
     function loadSongShapes(song) {
         const store = JSON.parse(localStorage.getItem(SONG_SHAPES_KEY) || '{}');
         const key = song.title + '|' + song.artist;
-        const shapes = store[key];
-        if (!shapes) return;
+        let entry = store[key];
+        if (!entry) return;
+        // Migrate old format (flat shapes dict) to new format ({ shapes, requinto })
+        if (!entry.shapes && !entry.requinto) entry = { shapes: entry };
+        const shapes = entry.shapes || {};
         (song.sections || []).forEach((sec, si) => {
             (sec.chords || []).forEach((ch, ci) => {
                 const saved = shapes[`${si}-${ci}`];
@@ -771,6 +801,7 @@ const Guitar = (() => {
                 }
             });
         });
+        if (entry.requinto) song._requinto = entry.requinto;
     }
 
 
@@ -778,7 +809,7 @@ const Guitar = (() => {
     // FORMAS PREDETERMINADAS (ChordShapes)
     // ============================================================
 
-    let formasSubTab = 'library'; // 'library' | 'connector'
+    let formasSubTab = 'library'; // 'library' | 'connector' | 'requinto'
 
     function renderFormasView() {
         currentView = 'formas';
@@ -789,9 +820,11 @@ const Guitar = (() => {
             <div class="formas-main-tabs" id="formas-main-tabs">
                 <button class="formas-main-tab${formasSubTab === 'library' ? ' formas-main-tab--active' : ''}" data-ftab="library">Formas predeterminadas</button>
                 <button class="formas-main-tab${formasSubTab === 'connector' ? ' formas-main-tab--active' : ''}" data-ftab="connector">Conectar acordes</button>
+                <button class="formas-main-tab${formasSubTab === 'requinto' ? ' formas-main-tab--active' : ''}" data-ftab="requinto">Requinto (melod&iacute;a &rarr; 3ras/6tas)</button>
             </div>
             <div id="formas-panel-library" class="formas-panel${formasSubTab === 'library' ? '' : ' formas-panel--hidden'}"></div>
             <div id="formas-panel-connector" class="formas-panel${formasSubTab === 'connector' ? '' : ' formas-panel--hidden'}"></div>
+            <div id="formas-panel-requinto" class="formas-panel${formasSubTab === 'requinto' ? '' : ' formas-panel--hidden'}"></div>
         `;
         container.querySelector('.guitar-back').addEventListener('click', renderDashboard);
 
@@ -815,6 +848,11 @@ const Guitar = (() => {
         const conEl = document.getElementById('formas-panel-connector');
         conEl.style.setProperty('--accent', '#e0565b');
         ChordShapes.mountConnector(conEl, { progression: ChordShapes.PRESETS[0].text });
+
+        // Mount requinto
+        const reqEl = document.getElementById('formas-panel-requinto');
+        reqEl.style.setProperty('--accent', '#e0565b');
+        ChordShapes.mountRequinto(reqEl);
     }
 
 
