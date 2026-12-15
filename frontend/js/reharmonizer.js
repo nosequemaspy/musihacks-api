@@ -81,6 +81,7 @@ const Reharmonizer = (() => {
         if (connEl && typeof ChordShapes !== 'undefined') {
             connEl.style.setProperty('--accent', '#a78bfa');
             const local = ChordShapes.progressionStore;
+            let _savedLocal = false;
             const apiStorage = {
                 list: async () => {
                     let apiItems = [];
@@ -88,14 +89,12 @@ const Reharmonizer = (() => {
                         const r = await fetch('/api/progresiones');
                         if (r.ok) apiItems = await r.json();
                     } catch {}
-                    // Merge localStorage items not in API
                     const localItems = await local.list();
                     if (localItems && localItems.length) {
                         const apiIds = new Set((apiItems || []).map(p => p.id));
                         for (const lp of localItems) {
                             if (!apiIds.has(lp.id)) {
                                 apiItems.push(lp);
-                                // Try to migrate to API
                                 fetch(`/api/progresiones/${encodeURIComponent(lp.id)}`, {
                                     method: 'PUT',
                                     headers: { 'Content-Type': 'application/json' },
@@ -106,17 +105,26 @@ const Reharmonizer = (() => {
                     }
                     return apiItems || [];
                 },
-                save: (item) => fetch(`/api/progresiones/${encodeURIComponent(item.id)}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(item),
-                }).then(r => {
-                    if (!r.ok) throw new Error(r.status);
-                    return r.json();
-                }).catch(() => {
-                    local.save(item);
-                    return item;
-                }),
+                save: (item) => {
+                    _savedLocal = false;
+                    return fetch(`/api/progresiones/${encodeURIComponent(item.id)}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(item),
+                    }).then(r => {
+                        if (!r.ok) throw new Error(r.status);
+                        return r.json();
+                    }).catch(() => {
+                        _savedLocal = true;
+                        local.save(item);
+                        // Overwrite ChordShapes' "Guardada ✓" message after it renders
+                        setTimeout(() => {
+                            const msg = connEl.querySelector('.cs-savemsg');
+                            if (msg) msg.textContent = 'Solo en este dispositivo (se subirá al volver la conexión)';
+                        }, 50);
+                        return item;
+                    });
+                },
                 remove: (id) => fetch(`/api/progresiones/${encodeURIComponent(id)}`, {
                     method: 'DELETE',
                 }).then(r => {

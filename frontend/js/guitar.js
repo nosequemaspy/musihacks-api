@@ -894,6 +894,10 @@ const Guitar = (() => {
                 return r.json();
             }).catch(() => {
                 local.save(item);
+                setTimeout(() => {
+                    const msg = conEl.querySelector('.cs-savemsg');
+                    if (msg) msg.textContent = 'Solo en este dispositivo (se subirá al volver la conexión)';
+                }, 50);
                 return item;
             }),
             remove: (id) => fetch(`/api/progresiones/${encodeURIComponent(id)}`, {

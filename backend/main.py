@@ -1149,12 +1149,44 @@ def api_guitar_preset_shapes(style: str, quality: str = None, root: str = None):
         raise HTTPException(status_code=400, detail=str(e))
 
 
-# --- Progressions CRUD (JSON file store) ---
+# --- Progressions CRUD (Postgres via DATABASE_URL, JSON file fallback) ---
 
 import json as _json
+
+_DATABASE_URL = os.environ.get("DATABASE_URL", "")
 _PROG_FILE = Path(__file__).parent.parent / "data" / "progresiones.json"
 
-def _load_progressions() -> list[dict]:
+def _get_pg():
+    """Get a psycopg2 connection if DATABASE_URL is set."""
+    if not _DATABASE_URL:
+        return None
+    import psycopg2
+    return psycopg2.connect(_DATABASE_URL)
+
+def _init_pg_table():
+    """Create progresiones table if it doesn't exist."""
+    conn = _get_pg()
+    if not conn:
+        return
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS progresiones (
+                    id TEXT PRIMARY KEY,
+                    data JSONB NOT NULL,
+                    updated_at TIMESTAMPTZ DEFAULT NOW()
+                )
+            """)
+        conn.commit()
+    except Exception as e:
+        print(f"[progresiones] Error creating table: {e}")
+    finally:
+        conn.close()
+
+_init_pg_table()
+
+# -- JSON file fallback (for local dev without DATABASE_URL) --
+def _load_progressions_file() -> list[dict]:
     if _PROG_FILE.exists():
         try:
             return _json.loads(_PROG_FILE.read_text(encoding="utf-8"))
@@ -1162,7 +1194,7 @@ def _load_progressions() -> list[dict]:
             return []
     return []
 
-def _save_progressions(data: list[dict]):
+def _save_progressions_file(data: list[dict]):
     _PROG_FILE.parent.mkdir(parents=True, exist_ok=True)
     _PROG_FILE.write_text(_json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -1170,33 +1202,78 @@ def _save_progressions(data: list[dict]):
 @app.get("/api/progresiones")
 def api_progressions_list():
     """List all saved progressions."""
-    return _load_progressions()
+    conn = _get_pg()
+    if conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT data FROM progresiones ORDER BY updated_at DESC")
+                return [row[0] for row in cur.fetchall()]
+        except Exception as e:
+            print(f"[progresiones] list error: {e}")
+            return []
+        finally:
+            conn.close()
+    return _load_progressions_file()
 
 
 @app.put("/api/progresiones/{prog_id}")
 def api_progressions_save(prog_id: str, item: Progression):
     """Create or update a progression."""
-    all_progs = _load_progressions()
     item_dict = item.model_dump()
     item_dict["id"] = prog_id
+    conn = _get_pg()
+    if conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    INSERT INTO progresiones (id, data, updated_at)
+                    VALUES (%s, %s, NOW())
+                    ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()
+                """, (prog_id, _json.dumps(item_dict, ensure_ascii=False)))
+            conn.commit()
+            return item_dict
+        except Exception as e:
+            print(f"[progresiones] save error: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+        finally:
+            conn.close()
+    # Fallback to file
+    all_progs = _load_progressions_file()
     idx = next((i for i, p in enumerate(all_progs) if p.get("id") == prog_id), None)
     if idx is not None:
         all_progs[idx] = item_dict
     else:
         all_progs.insert(0, item_dict)
-    _save_progressions(all_progs)
+    _save_progressions_file(all_progs)
     return item_dict
 
 
 @app.delete("/api/progresiones/{prog_id}")
 def api_progressions_delete(prog_id: str):
     """Delete a progression."""
-    all_progs = _load_progressions()
+    conn = _get_pg()
+    if conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM progresiones WHERE id = %s RETURNING id", (prog_id,))
+                if cur.fetchone() is None:
+                    raise HTTPException(status_code=404, detail="Progression not found")
+            conn.commit()
+            return {"ok": True}
+        except HTTPException:
+            raise
+        except Exception as e:
+            print(f"[progresiones] delete error: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+        finally:
+            conn.close()
+    # Fallback to file
+    all_progs = _load_progressions_file()
     before = len(all_progs)
     all_progs = [p for p in all_progs if p.get("id") != prog_id]
     if len(all_progs) == before:
         raise HTTPException(status_code=404, detail="Progression not found")
-    _save_progressions(all_progs)
+    _save_progressions_file(all_progs)
     return {"ok": True}
 
 
