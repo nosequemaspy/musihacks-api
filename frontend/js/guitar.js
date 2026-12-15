@@ -861,44 +861,49 @@ const Guitar = (() => {
         // Mount connector with API storage (falls back to localStorage)
         const conEl = document.getElementById('formas-panel-connector');
         conEl.style.setProperty('--accent', '#e0565b');
+        const local = ChordShapes.progressionStore;
         const apiStorage = {
-            list: () => fetch('/api/progresiones').then(r => {
-                if (!r.ok) throw new Error(r.status);
-                return r.json();
-            }).catch(() => ChordShapes.progressionStore.list()),
+            list: async () => {
+                let apiItems = [];
+                try {
+                    const r = await fetch('/api/progresiones');
+                    if (r.ok) apiItems = await r.json();
+                } catch {}
+                const localItems = await local.list();
+                if (localItems && localItems.length) {
+                    const apiIds = new Set((apiItems || []).map(p => p.id));
+                    for (const lp of localItems) {
+                        if (!apiIds.has(lp.id)) {
+                            apiItems.push(lp);
+                            fetch(`/api/progresiones/${encodeURIComponent(lp.id)}`, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(lp),
+                            }).then(r => { if (r.ok) local.remove(lp.id); }).catch(() => {});
+                        }
+                    }
+                }
+                return apiItems || [];
+            },
             save: (item) => fetch(`/api/progresiones/${encodeURIComponent(item.id)}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(item)
+                body: JSON.stringify(item),
             }).then(r => {
                 if (!r.ok) throw new Error(r.status);
                 return r.json();
-            }).catch(() => ChordShapes.progressionStore.save(item)),
+            }).catch(() => {
+                local.save(item);
+                return item;
+            }),
             remove: (id) => fetch(`/api/progresiones/${encodeURIComponent(id)}`, {
-                method: 'DELETE'
+                method: 'DELETE',
             }).then(r => {
                 if (!r.ok) throw new Error(r.status);
+                local.remove(id);
                 return true;
-            }).catch(() => ChordShapes.progressionStore.remove(id))
+            }).catch(() => local.remove(id)),
         };
-        // Migrate localStorage progressions to API on first load
-        ChordShapes.progressionStore.list().then(local => {
-            if (local && local.length) {
-                apiStorage.list().then(remote => {
-                    const remoteIds = new Set((remote || []).map(p => p.id));
-                    const toMigrate = local.filter(p => !remoteIds.has(p.id));
-                    if (toMigrate.length) {
-                        Promise.all(toMigrate.map(p =>
-                            fetch(`/api/progresiones/${encodeURIComponent(p.id)}`, {
-                                method: 'PUT',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify(p)
-                            }).catch(() => {})
-                        ));
-                    }
-                });
-            }
-        });
         ChordShapes.mountConnector(conEl, { progression: ChordShapes.PRESETS[0].text, storage: apiStorage });
 
         // Mount requinto

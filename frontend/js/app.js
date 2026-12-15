@@ -938,26 +938,32 @@
                 const root = chord.notes[0];
 
                 try {
-                    const chopinResp = await fetch(`/api/harmony/chopin-bass/${encodeURIComponent(root)}`);
+                    const chopinResp = await fetch('/api/chopin-bass', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ root, chord_type: chord.quality || 'major' }),
+                    });
                     const chopinData = await chopinResp.json();
 
-                    if (chopinData.bass_chord) {
+                    if (chopinData.chord) {
+                        const notation = chopinData.notation || chopinData.chord.symbol;
+                        const notes = chopinData.voicing || chopinData.chord.notes;
                         const btn = document.createElement('button');
                         btn.className = 'chord-btn chopin-btn';
                         btn.innerHTML = `
-                            <span>${chopinData.bass_chord.symbol}</span>
+                            <span>${notation}</span>
                             <span class="numeral">Bajo ${chord.numeral}</span>
                         `;
                         btn.title = `Bajo Chopin para ${chord.symbol}`;
 
                         btn.addEventListener('click', async (e) => {
                             if (Tone.context.state !== 'running') await Tone.start();
-                            highlightPianoForChord(chopinData.bass_chord.notes);
-                            playChordWithSettings(chopinData.bass_chord.notes);
-                            showDynamicSuggestions(chopinData.bass_chord.symbol, chopinData.bass_chord.notes);
+                            highlightPianoForChord(notes);
+                            playChordWithSettings(notes);
+                            showDynamicSuggestions(notation, notes);
 
                             if (e.shiftKey || e.ctrlKey) {
-                                addToBuilder(chopinData.bass_chord.symbol, chopinData.bass_chord.notes, `Chopin/${chord.numeral}`);
+                                addToBuilder(notation, notes, `Chopin/${chord.numeral}`);
                             }
                         });
 
