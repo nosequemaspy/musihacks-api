@@ -2420,6 +2420,9 @@ section {
 
 .chord-timeline {
     display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
     overflow-x: auto;
     scroll-behavior: smooth;
     min-height: 48px;
@@ -2436,6 +2439,49 @@ section {
 .chord-timeline::-webkit-scrollbar-thumb {
     background: var(--border);
     border-radius: 2px;
+}
+
+.chord-timeline-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    min-width: 56px;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.1s;
+    flex-shrink: 0;
+}
+.chord-timeline-item:hover {
+    border-color: var(--accent, #a78bfa);
+    transform: scale(1.05);
+}
+.chord-timeline-symbol {
+    font-weight: 700;
+    font-size: 0.95rem;
+    white-space: nowrap;
+}
+.chord-timeline-beats {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+.chord-timeline-remove {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.8rem;
+    padding: 0 4px;
+    margin-top: 2px;
+    opacity: 0.6;
+}
+.chord-timeline-remove:hover {
+    opacity: 1;
+    color: #f85149;
 }
 
 .timeline-chord {
@@ -7583,6 +7629,7 @@ footer {
 .guitar-nav-card--songs { border-left: 3px solid #d29922; }
 .guitar-nav-card--formas { border-left: 3px solid #a78bfa; }
 .guitar-nav-card--lessons { border-left: 3px solid #3fb950; }
+.guitar-nav-card--requinto { border-left: 3px solid #e0565b; }
 
 /* Formas Predeterminadas (ChordShapes) */
 
@@ -8458,6 +8505,43 @@ footer {
     border-color: #a78bfa;
     color: #a78bfa;
     font-weight: 600;
+}
+
+/* Chord preview popup (floating guitar diagram) */
+.chord-preview-popup {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    min-width: 160px;
+    text-align: center;
+    margin-top: 6px;
+}
+.chord-preview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+.chord-preview-close {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 0 4px;
+}
+.chord-preview-close:hover { color: #f85149; }
+.chord-preview-diagram svg { max-width: 140px; }
+.chord-preview-play {
+    margin-top: 6px;
+    width: 100%;
 }
 
 /* Laufey guide section */

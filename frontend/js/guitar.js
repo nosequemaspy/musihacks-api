@@ -185,6 +185,13 @@ const Guitar = (() => {
                         <small>Ruta de aprendizaje para guitarra</small>
                     </div>
                 </button>
+                <button class="guitar-nav-card guitar-nav-card--requinto" data-view="requinto">
+                    <span class="guitar-nav-icon">&#127925;</span>
+                    <div>
+                        <strong>Requinto</strong>
+                        <small>Melod&iacute;a &rarr; 3ras/6tas paralelas</small>
+                    </div>
+                </button>
             </div>
 
             <div class="dannylux-section" id="dashboard-dannylux">
@@ -202,6 +209,7 @@ const Guitar = (() => {
                 else if (view === 'songs') renderSongsList();
                 else if (view === 'formas') renderFormasView();
                 else if (view === 'lessons') renderLessonsList();
+                else if (view === 'requinto') renderRequintoView();
             });
         });
 
@@ -1218,6 +1226,22 @@ const Guitar = (() => {
     // ============================================================
     // INIT & PUBLIC API
     // ============================================================
+
+    function renderRequintoView() {
+        currentView = 'requinto';
+        container.innerHTML = `
+            <button class="btn-back guitar-back">&larr; Dashboard</button>
+            <h2>Requinto &middot; Melod&iacute;a &rarr; 3ras/6tas</h2>
+            <p class="tool-desc">Escribe la melod&iacute;a y obt&eacute;n la segunda voz en terceras o sextas paralelas.</p>
+            <div id="requinto-standalone"></div>
+        `;
+        container.querySelector('.guitar-back').addEventListener('click', renderDashboard);
+        const el = document.getElementById('requinto-standalone');
+        if (el && typeof ChordShapes !== 'undefined') {
+            el.style.setProperty('--accent', '#e0565b');
+            ChordShapes.mountRequinto(el);
+        }
+    }
 
     function init() {
         container = document.getElementById('guitar-content');
