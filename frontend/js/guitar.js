@@ -192,6 +192,13 @@ const Guitar = (() => {
                         <small>Melod&iacute;a &rarr; 3ras/6tas paralelas</small>
                     </div>
                 </button>
+                <button class="guitar-nav-card guitar-nav-card--tablatura" data-view="tablatura">
+                    <span class="guitar-nav-icon">&#119070;</span>
+                    <div>
+                        <strong>Tablatura</strong>
+                        <small>Editor de tabs con teclado y sonido</small>
+                    </div>
+                </button>
             </div>
 
             <div class="dannylux-section" id="dashboard-dannylux">
@@ -210,6 +217,7 @@ const Guitar = (() => {
                 else if (view === 'formas') renderFormasView();
                 else if (view === 'lessons') renderLessonsList();
                 else if (view === 'requinto') renderRequintoView();
+                else if (view === 'tablatura') renderTablaturaView();
             });
         });
 
@@ -1251,6 +1259,112 @@ const Guitar = (() => {
             el.style.setProperty('--accent', '#e0565b');
             ChordShapes.mountRequinto(el);
         }
+    }
+
+    function renderTablaturaView() {
+        currentView = 'tablatura';
+        container.innerHTML = `
+            <button class="btn-back guitar-back">&larr; Dashboard</button>
+            <h2>Editor de Tablatura</h2>
+            <p class="tool-desc">Escribe tabs con teclado, elige acordes con ChordShapes, escucha y exporta.</p>
+            <div class="tab-list-section">
+                <div class="tab-list-header">
+                    <h3>Mis tabs</h3>
+                    <button class="btn btn-accent btn-sm tab-new-btn">+ Nuevo tab</button>
+                </div>
+                <div id="tab-saved-list" class="tab-saved-list"></div>
+            </div>
+            <div id="tab-editor-mount" class="tab-editor-mount"></div>
+        `;
+        container.querySelector('.guitar-back').addEventListener('click', () => {
+            if (typeof TabEditor !== 'undefined') TabEditor.unmount();
+            renderDashboard();
+        });
+        container.querySelector('.tab-new-btn').addEventListener('click', () => {
+            openTabEditor();
+        });
+        loadTabList();
+    }
+
+    async function loadTabList() {
+        const listEl = document.getElementById('tab-saved-list');
+        if (!listEl) return;
+        listEl.innerHTML = '<p class="text-muted">Cargando...</p>';
+
+        let tabs = [];
+        try {
+            const resp = await fetch('/api/tabs');
+            if (resp.ok) tabs = await resp.json();
+        } catch (e) { /* offline */ }
+
+        // Merge localStorage tabs
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key.startsWith('musihacks_tab_')) {
+                try {
+                    const local = JSON.parse(localStorage.getItem(key));
+                    if (local && local.id && !tabs.find(t => t.id === local.id)) {
+                        tabs.push(local);
+                    }
+                } catch (e) { /* skip */ }
+            }
+        }
+
+        if (tabs.length === 0) {
+            listEl.innerHTML = '<p class="text-muted">No hay tabs guardados. Crea uno nuevo.</p>';
+            return;
+        }
+
+        listEl.innerHTML = '';
+        for (const tab of tabs) {
+            const card = document.createElement('div');
+            card.className = 'tab-list-card';
+            card.innerHTML = `
+                <div class="tab-list-card-info">
+                    <strong>${tab.name || 'Sin nombre'}</strong>
+                    <small>${tab.meter || '4/4'} &middot; ${tab.bpm || 120} BPM &middot; ${(tab.measures || []).length} compases</small>
+                </div>
+                <div class="tab-list-card-actions">
+                    <button class="btn btn-sm tab-open-btn">Abrir</button>
+                    <button class="btn btn-sm tab-delete-btn" title="Eliminar">&times;</button>
+                </div>
+            `;
+            card.querySelector('.tab-open-btn').addEventListener('click', () => openTabEditor(tab));
+            card.querySelector('.tab-delete-btn').addEventListener('click', async () => {
+                if (!confirm('Eliminar "' + (tab.name || 'tab') + '"?')) return;
+                try { await fetch('/api/tabs/' + encodeURIComponent(tab.id), { method: 'DELETE' }); } catch (e) {}
+                localStorage.removeItem('musihacks_tab_' + tab.id);
+                loadTabList();
+            });
+            listEl.appendChild(card);
+        }
+    }
+
+    function openTabEditor(tab) {
+        const mountEl = document.getElementById('tab-editor-mount');
+        if (!mountEl || typeof TabEditor === 'undefined') return;
+
+        // Hide list, show editor
+        const listSection = container.querySelector('.tab-list-section');
+        if (listSection) listSection.style.display = 'none';
+
+        const tabStorage = {
+            save: (item) => {
+                return fetch('/api/tabs/' + encodeURIComponent(item.id), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(item),
+                }).then(r => {
+                    if (!r.ok) throw new Error(r.status);
+                    return r.json();
+                }).catch(() => {
+                    localStorage.setItem('musihacks_tab_' + item.id, JSON.stringify(item));
+                    return item;
+                });
+            },
+        };
+
+        TabEditor.mount(mountEl, { tab: tab || undefined, storage: tabStorage });
     }
 
     function init() {

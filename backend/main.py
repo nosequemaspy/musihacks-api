@@ -1168,7 +1168,7 @@ def _get_pg():
         return None
 
 def _init_pg_table():
-    """Create progresiones table if it doesn't exist."""
+    """Create progresiones and tabs tables if they don't exist."""
     conn = _get_pg()
     if not conn:
         return
@@ -1176,6 +1176,13 @@ def _init_pg_table():
         with conn.cursor() as cur:
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS progresiones (
+                    id TEXT PRIMARY KEY,
+                    data JSONB NOT NULL,
+                    updated_at TIMESTAMPTZ DEFAULT NOW()
+                )
+            """)
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS tabs (
                     id TEXT PRIMARY KEY,
                     data JSONB NOT NULL,
                     updated_at TIMESTAMPTZ DEFAULT NOW()
@@ -1278,6 +1285,100 @@ def api_progressions_delete(prog_id: str):
     if len(all_progs) == before:
         raise HTTPException(status_code=404, detail="Progression not found")
     _save_progressions_file(all_progs)
+    return {"ok": True}
+
+
+# ===================== Tabs (Tablature) storage =====================
+
+_TAB_FILE = Path(__file__).parent.parent / "data" / "tabs.json"
+
+def _load_tabs_file() -> list[dict]:
+    if _TAB_FILE.exists():
+        try:
+            return _json.loads(_TAB_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            return []
+    return []
+
+def _save_tabs_file(data: list[dict]):
+    _TAB_FILE.parent.mkdir(parents=True, exist_ok=True)
+    _TAB_FILE.write_text(_json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+@app.get("/api/tabs")
+def api_tabs_list():
+    """List all saved tabs (id, name, meter, bpm, updatedAt)."""
+    conn = _get_pg()
+    if conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT data FROM tabs ORDER BY updated_at DESC")
+                return [row[0] for row in cur.fetchall()]
+        except Exception as e:
+            print(f"[tabs] list error: {e}")
+            return []
+        finally:
+            conn.close()
+    return _load_tabs_file()
+
+
+@app.put("/api/tabs/{tab_id}")
+def api_tabs_save(tab_id: str, item: dict):
+    """Create or update a tab."""
+    item["id"] = tab_id
+    conn = _get_pg()
+    if conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    INSERT INTO tabs (id, data, updated_at)
+                    VALUES (%s, %s, NOW())
+                    ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()
+                """, (tab_id, _json.dumps(item, ensure_ascii=False)))
+            conn.commit()
+            return item
+        except Exception as e:
+            print(f"[tabs] save error: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+        finally:
+            conn.close()
+    # Fallback to file
+    all_tabs = _load_tabs_file()
+    idx = next((i for i, t in enumerate(all_tabs) if t.get("id") == tab_id), None)
+    if idx is not None:
+        all_tabs[idx] = item
+    else:
+        all_tabs.insert(0, item)
+    _save_tabs_file(all_tabs)
+    return item
+
+
+@app.delete("/api/tabs/{tab_id}")
+def api_tabs_delete(tab_id: str):
+    """Delete a tab."""
+    conn = _get_pg()
+    if conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM tabs WHERE id = %s RETURNING id", (tab_id,))
+                if cur.fetchone() is None:
+                    raise HTTPException(status_code=404, detail="Tab not found")
+            conn.commit()
+            return {"ok": True}
+        except HTTPException:
+            raise
+        except Exception as e:
+            print(f"[tabs] delete error: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+        finally:
+            conn.close()
+    # Fallback to file
+    all_tabs = _load_tabs_file()
+    before = len(all_tabs)
+    all_tabs = [t for t in all_tabs if t.get("id") != tab_id]
+    if len(all_tabs) == before:
+        raise HTTPException(status_code=404, detail="Tab not found")
+    _save_tabs_file(all_tabs)
     return {"ok": True}
 
 

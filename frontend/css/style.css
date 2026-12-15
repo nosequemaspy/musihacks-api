@@ -7630,6 +7630,230 @@ footer {
 .guitar-nav-card--formas { border-left: 3px solid #a78bfa; }
 .guitar-nav-card--lessons { border-left: 3px solid #3fb950; }
 .guitar-nav-card--requinto { border-left: 3px solid #e0565b; }
+.guitar-nav-card--tablatura { border-left: 3px solid #58a6ff; }
+
+/* ===================== Tab Editor ===================== */
+
+.tab-editor { outline: none; }
+.tab-editor:focus { outline: none; }
+
+.tab-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 8px;
+}
+.tab-toolbar-left, .tab-toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.tab-toolbar-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+.tab-btn {
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: all 0.12s;
+}
+.tab-btn:hover { border-color: var(--accent, #a78bfa); }
+.tab-btn-play { color: #3fb950; }
+.tab-btn-stop { color: #e94560; }
+.tab-btn-save { background: var(--accent, #a78bfa); color: #fff; border-color: var(--accent); }
+.tab-select, .tab-input {
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    font-size: 0.8rem;
+}
+.tab-metronome-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.tab-name-row {
+    margin-bottom: 6px;
+}
+.tab-name-input {
+    width: 100%;
+    max-width: 400px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text);
+    font-size: 1rem;
+    font-weight: 600;
+}
+.tab-name-input:focus { border-color: var(--accent); outline: none; }
+
+.tab-dur-bar, .tab-tech-bar {
+    display: flex;
+    gap: 4px;
+    padding: 6px 0;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.tab-dur-btn, .tab-tech-btn {
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.1s;
+    min-width: 32px;
+    text-align: center;
+}
+.tab-dur-btn:hover, .tab-tech-btn:hover { border-color: var(--accent); color: var(--text); }
+.tab-dur-btn.active {
+    background: var(--accent, #a78bfa);
+    color: #fff;
+    border-color: var(--accent);
+}
+.tab-dur-symbol { font-size: 1rem; }
+
+.tab-svg-container {
+    overflow-x: auto;
+    padding: 8px 0;
+    min-height: 120px;
+    cursor: default;
+}
+.tab-svg { user-select: none; }
+.tab-click-target:hover { fill: rgba(167, 139, 250, 0.06) !important; }
+
+.tab-status-bar {
+    display: flex;
+    gap: 16px;
+    padding: 6px 0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+}
+.tab-status-fill.complete { color: #3fb950; }
+.tab-status-fill.short { color: #d29922; }
+.tab-status-fill.over { color: #f85149; }
+.tab-save-msg {
+    color: #3fb950;
+    font-weight: 600;
+    animation: fadeIn 0.2s;
+}
+
+.tab-export-menu {
+    position: absolute;
+    right: 0; top: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px;
+    z-index: 100;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+.tab-export-option {
+    display: block;
+    width: 100%;
+    padding: 8px 16px;
+    border: none;
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    font-size: 0.85rem;
+    border-radius: 4px;
+}
+.tab-export-option:hover { background: var(--bg-surface); }
+
+/* Mobile number pad */
+.tab-numpad {
+    display: none;
+    gap: 4px;
+    padding: 8px 0;
+    flex-wrap: wrap;
+}
+.tab-numpad-btn {
+    width: 40px; height: 40px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.tab-numpad-btn:active { background: var(--accent); color: #fff; }
+
+/* Tab list */
+.tab-list-section { margin-bottom: 16px; }
+.tab-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+.tab-list-header h3 { margin: 0; }
+.tab-saved-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.tab-list-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    transition: border-color 0.15s;
+}
+.tab-list-card:hover { border-color: var(--accent); }
+.tab-list-card-info { display: flex; flex-direction: column; gap: 2px; }
+.tab-list-card-info strong { font-size: 0.95rem; }
+.tab-list-card-info small { color: var(--text-muted); font-size: 0.75rem; }
+.tab-list-card-actions { display: flex; gap: 6px; }
+.tab-delete-btn {
+    color: var(--text-muted) !important;
+    font-size: 1.1rem !important;
+    padding: 2px 6px !important;
+}
+.tab-delete-btn:hover { color: #f85149 !important; }
+
+.tab-editor-mount { min-height: 200px; }
+
+@media (max-width: 600px) {
+    .tab-numpad { display: flex; }
+    .tab-toolbar { font-size: 0.75rem; }
+    .tab-dur-bar, .tab-tech-bar {
+        position: sticky;
+        bottom: 0;
+        background: var(--bg);
+        z-index: 10;
+        padding: 8px 0;
+    }
+}
 
 /* Formas Predeterminadas (ChordShapes) */
 
