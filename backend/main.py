@@ -1160,8 +1160,12 @@ def _get_pg():
     """Get a psycopg2 connection if DATABASE_URL is set."""
     if not _DATABASE_URL:
         return None
-    import psycopg2
-    return psycopg2.connect(_DATABASE_URL)
+    try:
+        import psycopg2
+        return psycopg2.connect(_DATABASE_URL, connect_timeout=5)
+    except Exception as e:
+        print(f"[progresiones] Postgres connection failed: {e}")
+        return None
 
 def _init_pg_table():
     """Create progresiones table if it doesn't exist."""

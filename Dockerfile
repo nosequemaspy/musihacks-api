@@ -1,8 +1,8 @@
 FROM python:3.11-slim
 
-# Install system dependencies (ffmpeg for audio processing)
+# Install system dependencies (ffmpeg for audio, libpq-dev for psycopg2)
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends ffmpeg && \
+    apt-get install -y --no-install-recommends ffmpeg libpq-dev gcc && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
