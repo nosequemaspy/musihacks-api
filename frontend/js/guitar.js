@@ -611,9 +611,9 @@ const Guitar = (() => {
             });
         });
 
-        // Build progression string from song chords (one bar per section chord)
+        // Build progression string: one chord per bar
         const songProgression = (song.sections || [])
-            .map(sec => (sec.chords || []).filter(c => !c.passing).map(c => c.symbol).join(' '))
+            .flatMap(sec => (sec.chords || []).filter(c => !c.passing).map(c => c.symbol))
             .join(' | ');
 
         container.innerHTML = `
@@ -640,6 +640,7 @@ const Guitar = (() => {
                 panel.style.setProperty('--accent', '#e0565b');
                 ChordShapes.mountRequinto(panel, {
                     progression: songProgression,
+                    melody: '',
                     onChange: (state) => {
                         song._requinto = state;
                         saveSongShapes(song);

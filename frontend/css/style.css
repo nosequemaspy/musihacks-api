@@ -8507,21 +8507,18 @@ footer {
     font-weight: 600;
 }
 
-/* Chord preview popup (floating guitar diagram) */
+/* Chord preview popup (floating guitar diagram, fixed to viewport) */
 .chord-preview-popup {
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 100;
+    position: fixed;
+    z-index: 1000;
     background: var(--bg-card);
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 10px;
     box-shadow: 0 8px 24px rgba(0,0,0,0.4);
     min-width: 160px;
+    max-width: 200px;
     text-align: center;
-    margin-top: 6px;
 }
 .chord-preview-header {
     display: flex;

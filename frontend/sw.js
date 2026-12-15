@@ -1,4 +1,4 @@
-const CACHE_NAME = 'musihacks-v1';
+const CACHE_NAME = 'musihacks-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -13,13 +13,14 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Never intercept non-GET, API, or stem audio requests
+  // Never intercept non-GET or API requests
   if (event.request.method !== 'GET') return;
   if (url.pathname.startsWith('/api/')) return;
-  if (url.pathname.startsWith('/api/stems/')) return;
 
-  // Navigation: network first, fall back to cached version
-  if (event.request.mode === 'navigate') {
+  // Navigation & static assets (CSS, JS): network-first, cache as fallback
+  if (event.request.mode === 'navigate' ||
+      url.pathname.startsWith('/css/') ||
+      url.pathname.startsWith('/js/')) {
     event.respondWith(
       fetch(event.request)
         .then(response => {
@@ -27,15 +28,13 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
           return response;
         })
-        .catch(() => caches.match(event.request).then(cached => cached || caches.match('/')))
+        .catch(() => caches.match(event.request).then(cached => cached || (event.request.mode === 'navigate' ? caches.match('/') : undefined)))
     );
     return;
   }
 
-  // Static assets (css, js, icons, fonts, CDN): stale-while-revalidate
-  if (url.pathname.startsWith('/css/') ||
-      url.pathname.startsWith('/js/') ||
-      url.pathname.startsWith('/icons/') ||
+  // Other static assets (icons, fonts, CDN): stale-while-revalidate
+  if (url.pathname.startsWith('/icons/') ||
       url.pathname.startsWith('/reference/') ||
       url.origin !== location.origin) {
     event.respondWith(

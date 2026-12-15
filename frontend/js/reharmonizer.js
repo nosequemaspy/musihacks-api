@@ -80,19 +80,29 @@ const Reharmonizer = (() => {
         const connEl = document.getElementById('composicionConnector');
         if (connEl && typeof ChordShapes !== 'undefined') {
             connEl.style.setProperty('--accent', '#a78bfa');
+            const apiStorage = {
+                list: () => fetch('/api/progresiones').then(r => {
+                    if (!r.ok) throw new Error(r.status);
+                    return r.json();
+                }).catch(() => ChordShapes.progressionStore.list()),
+                save: (item) => fetch(`/api/progresiones/${encodeURIComponent(item.id)}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(item),
+                }).then(r => {
+                    if (!r.ok) throw new Error(r.status);
+                    return r.json();
+                }).catch(() => ChordShapes.progressionStore.save(item)),
+                remove: (id) => fetch(`/api/progresiones/${encodeURIComponent(id)}`, {
+                    method: 'DELETE',
+                }).then(r => {
+                    if (!r.ok) throw new Error(r.status);
+                    return true;
+                }).catch(() => ChordShapes.progressionStore.remove(id)),
+            };
             ChordShapes.mountConnector(connEl, {
                 progression: 'Dm7 | G7 | Cmaj7 | Am7',
-                storage: {
-                    async list() {
-                        try { const r = await fetch('/api/guitarra/progresiones'); return (await r.json()).progresiones || []; } catch { return []; }
-                    },
-                    async save(prog) {
-                        try { await fetch('/api/guitarra/progresiones', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(prog) }); } catch { /* ignore */ }
-                    },
-                    async remove(id) {
-                        try { await fetch(`/api/guitarra/progresiones/${id}`, { method: 'DELETE' }); } catch { /* ignore */ }
-                    },
-                },
+                storage: apiStorage,
             });
         }
     }
@@ -150,9 +160,29 @@ const Reharmonizer = (() => {
         return root + (suffixes[quality] ?? quality);
     }
 
+    /** Map short quality names to API-expected names */
+    const QUALITY_TO_API = {
+        'major': 'major', 'minor': 'minor',
+        'maj7': 'major7', 'M7': 'major7', 'major7': 'major7',
+        'm7': 'minor7', 'min7': 'minor7', 'minor7': 'minor7',
+        '7': 'dominant7', 'dom7': 'dominant7', 'dominant7': 'dominant7',
+        'dim': 'diminished', 'diminished': 'diminished',
+        'dim7': 'diminished7', 'diminished7': 'diminished7',
+        'aug': 'augmented', 'augmented': 'augmented',
+        'sus2': 'sus2', 'sus4': 'sus4',
+        'm7b5': 'half_diminished7', 'half_diminished7': 'half_diminished7',
+        '9': 'dominant9', 'dom9': 'dominant9', 'dominant9': 'dominant9',
+        'm9': 'minor9', 'minor9': 'minor9',
+        'maj9': 'major9', 'major9': 'major9',
+        '6': '6', 'm6': 'minor6', 'minor6': 'minor6',
+        '13': 'dominant13', 'dominant13': 'dominant13',
+        'add9': 'add9',
+    };
+
     async function previewChord(root, quality) {
+        const apiQuality = QUALITY_TO_API[quality] || quality;
         try {
-            const resp = await fetch(`/api/chords/${encodeURIComponent(root)}/${encodeURIComponent(quality)}/midi?octave=4`);
+            const resp = await fetch(`/api/chords/${encodeURIComponent(root)}/${encodeURIComponent(apiQuality)}/midi?octave=4`);
             const data = await resp.json();
             if (data.midi_notes) {
                 data.midi_notes.forEach(midi => Piano.playMidi(midi));
@@ -162,12 +192,14 @@ const Reharmonizer = (() => {
         }
     }
 
-    /** Floating popup with guitar diagram for a chord */
+    /** Floating popup with guitar diagram for a chord — appended to body to avoid overflow clipping */
     let _previewPopup = null;
+    let _previewCloseHandler = null;
     function showChordPreview(anchorEl, symbol) {
         if (typeof ChordShapes === 'undefined') return;
         // Close previous
         if (_previewPopup) { _previewPopup.remove(); _previewPopup = null; }
+        if (_previewCloseHandler) { document.removeEventListener('click', _previewCloseHandler); _previewCloseHandler = null; }
 
         const voicings = ChordShapes.getVoicings(symbol);
         if (!voicings.length) return;
@@ -186,20 +218,35 @@ const Reharmonizer = (() => {
         popup.querySelector('.chord-preview-close').addEventListener('click', () => { popup.remove(); _previewPopup = null; });
         popup.querySelector('.chord-preview-play').addEventListener('click', (e) => { e.stopPropagation(); ChordShapes.play(voicings[0]); });
 
-        // Position below anchor
-        anchorEl.style.position = 'relative';
-        anchorEl.appendChild(popup);
+        // Position with fixed positioning relative to viewport
+        document.body.appendChild(popup);
         _previewPopup = popup;
 
+        const rect = anchorEl.getBoundingClientRect();
+        const popW = popup.offsetWidth;
+        const popH = popup.offsetHeight;
+        let top = rect.bottom + 6;
+        let left = rect.left + rect.width / 2 - popW / 2;
+
+        // Keep within viewport
+        if (left < 8) left = 8;
+        if (left + popW > window.innerWidth - 8) left = window.innerWidth - 8 - popW;
+        if (top + popH > window.innerHeight - 8) top = rect.top - popH - 6; // flip above
+
+        popup.style.position = 'fixed';
+        popup.style.top = top + 'px';
+        popup.style.left = left + 'px';
+
         // Close on outside click
-        const closeHandler = (e) => {
-            if (!popup.contains(e.target) && e.target !== anchorEl) {
+        _previewCloseHandler = (e) => {
+            if (!popup.contains(e.target) && !anchorEl.contains(e.target)) {
                 popup.remove();
                 _previewPopup = null;
-                document.removeEventListener('click', closeHandler);
+                document.removeEventListener('click', _previewCloseHandler);
+                _previewCloseHandler = null;
             }
         };
-        setTimeout(() => document.addEventListener('click', closeHandler), 0);
+        setTimeout(() => document.addEventListener('click', _previewCloseHandler), 0);
     }
 
     async function doReharmonize() {
@@ -397,7 +444,7 @@ const Reharmonizer = (() => {
 
                 function renderActive(idx) {
                     activeIdx = idx;
-                    diagramContainer.innerHTML = ChordShapes.renderDiagram(voicings[idx]);
+                    diagramContainer.innerHTML = ChordShapes.renderDiagram(voicings[idx], { title: false });
                     diagramContainer.style.cursor = 'pointer';
                     diagramContainer.onclick = () => ChordShapes.play(voicings[idx]);
                     shapesContainer.querySelectorAll('.reharm-shape-option').forEach((btn, bi) => {
