@@ -114,6 +114,17 @@ class SongExample(BaseModel):
     sections: list[SongSection]
     requinto: dict | None = None
 
+class Progression(BaseModel):
+    id: str
+    name: str = ""
+    meter: str = "4/4"
+    bpm: int = 80
+    styles: list[str] = []
+    artists: list[str] = []
+    text: str = ""
+    bars: list | None = None
+    updatedAt: str = ""
+
 class GuitarIdentifyRequest(BaseModel):
     frets: list[int | None]  # 6 elements
 
@@ -1136,6 +1147,57 @@ def api_guitar_preset_shapes(style: str, quality: str = None, root: str = None):
         return guitar.get_preset_shapes(style, quality, root)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+# --- Progressions CRUD (JSON file store) ---
+
+import json as _json
+_PROG_FILE = Path(__file__).parent.parent / "data" / "progresiones.json"
+
+def _load_progressions() -> list[dict]:
+    if _PROG_FILE.exists():
+        try:
+            return _json.loads(_PROG_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            return []
+    return []
+
+def _save_progressions(data: list[dict]):
+    _PROG_FILE.parent.mkdir(parents=True, exist_ok=True)
+    _PROG_FILE.write_text(_json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+@app.get("/api/progresiones")
+def api_progressions_list():
+    """List all saved progressions."""
+    return _load_progressions()
+
+
+@app.put("/api/progresiones/{prog_id}")
+def api_progressions_save(prog_id: str, item: Progression):
+    """Create or update a progression."""
+    all_progs = _load_progressions()
+    item_dict = item.model_dump()
+    item_dict["id"] = prog_id
+    idx = next((i for i, p in enumerate(all_progs) if p.get("id") == prog_id), None)
+    if idx is not None:
+        all_progs[idx] = item_dict
+    else:
+        all_progs.insert(0, item_dict)
+    _save_progressions(all_progs)
+    return item_dict
+
+
+@app.delete("/api/progresiones/{prog_id}")
+def api_progressions_delete(prog_id: str):
+    """Delete a progression."""
+    all_progs = _load_progressions()
+    before = len(all_progs)
+    all_progs = [p for p in all_progs if p.get("id") != prog_id]
+    if len(all_progs) == before:
+        raise HTTPException(status_code=404, detail="Progression not found")
+    _save_progressions(all_progs)
+    return {"ok": True}
 
 
 # --- Serve static frontend files ---

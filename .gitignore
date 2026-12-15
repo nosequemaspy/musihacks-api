@@ -39,5 +39,8 @@ Screenshot*.jpg
 # Temporary audio files
 /tmp/musihacks_*
 
+# Runtime data (JSON stores)
+data/*.json
+
 # Claude Code config
 .claude/

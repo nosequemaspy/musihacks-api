@@ -623,6 +623,23 @@
     '.cs-rtable th{font-size:11.5px;opacity:.7;font-weight:600}.cs-dim{opacity:.6;font-size:12px}.cs-forced td{background:rgba(224,86,91,.07)}',
     '.cs-pick{border:1px solid var(--cs-border);border-radius:6px;margin-right:3px;padding:1px 6px;font-size:12px}.cs-pick.on{background:var(--cs-accent);border-color:var(--cs-accent);color:#fff}',
     '.cs-keyinfo{font-size:13px;opacity:.75}',
+    '.cs-num{width:64px;background:transparent;color:inherit;border:1px solid var(--cs-border);border-radius:8px;padding:4px 6px;margin-right:4px}',
+    '.cs-beats{display:grid;gap:3px;margin:4px 0 6px}',
+    '.cs-beat{position:relative;border:1px solid var(--cs-border);background:rgba(127,127,127,.06);color:inherit;border-radius:6px;padding:2px 2px 3px;cursor:pointer;min-height:34px;text-align:center;font-size:11px;line-height:1.15}',
+    '.cs-beat .n{display:block;font-size:9.5px;opacity:.5}.cs-beat .c{display:block;font-weight:700;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.cs-beat.acc{border-color:rgba(127,127,127,.55)}.cs-beat.acc .n{opacity:.9;font-weight:700}',
+    '.cs-beat.c0{background:rgba(224,86,91,.10)}.cs-beat.c1{background:rgba(52,152,219,.14)}.cs-beat.c2{background:rgba(46,204,113,.14)}.cs-beat.c3{background:rgba(241,196,15,.14)}',
+    '.cs-beat.st{box-shadow:inset 3px 0 0 var(--cs-accent)}.cs-beat.ed{outline:2px solid var(--cs-accent)}',
+    '.cs-beat.cs-now{background:var(--cs-accent)!important;color:#fff}.cs-card.cs-now{border-color:var(--cs-accent);box-shadow:0 0 0 2px var(--cs-accent)}',
+    '.cs-editor{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:8px;border:1px solid var(--cs-accent);border-radius:10px;font-size:13px}',
+    '.cs-editor .cs-input{flex:0 1 160px;min-width:120px}.cs-err{color:var(--cs-accent);font-size:12px}',
+    '.cs-cont{display:flex;flex-direction:column;justify-content:center;min-height:120px;font-size:12px;opacity:.75;border-style:dashed}.cs-contstep{width:90px}',
+    '.cs-addbar{align-self:center;background:transparent;border:1px dashed var(--cs-border);color:inherit;border-radius:12px;padding:16px 14px;cursor:pointer;font-size:13px}',
+    '.cs-try{border:1px solid var(--cs-border);border-radius:10px;padding:2px 10px;margin:6px 0}',
+    '.cs-trymini{display:inline-block;vertical-align:middle;margin-left:6px}.cs-trymini svg{width:92px}',
+    '.cs-save{margin-top:16px;border-top:1px solid var(--cs-border);padding-top:8px}',
+    '.cs-savedlist{display:flex;flex-direction:column;gap:6px;margin-top:6px}',
+    '.cs-saveditem{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--cs-border);border-radius:10px;padding:6px 10px;flex-wrap:wrap}.cs-saveditem.on{border-color:var(--cs-accent)}',
     '.cs-empty{opacity:.6;font-size:13px;padding:12px 0}',
     '.cs-modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}',
     '.cs-modal-box{background:var(--cs-modal-bg,var(--bg,#1b1b1f));color:var(--cs-modal-fg,var(--text,#eee));border-radius:14px;max-width:980px;width:100%;max-height:88vh;overflow:auto;padding:14px 16px}',
@@ -640,7 +657,7 @@
     '.cs-grid-wide{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}',
     '.cs-input{flex:1;min-width:220px;background:transparent;color:inherit;border:1px solid var(--cs-border);border-radius:8px;padding:6px 10px;font-size:14px}',
     '.cs-chain{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;margin-top:8px}',
-    '.cs-bar{border:1px dashed var(--cs-border);border-radius:12px;padding:6px 8px 8px}',
+    '.cs-bar{border:1px dashed var(--cs-border);border-radius:12px;padding:6px 8px 8px;min-width:170px}',
     '.cs-bar-n{font-size:11px;opacity:.6;margin-bottom:2px}',
     '.cs-bar-inner{display:flex;gap:8px;align-items:flex-start}',
     '.cs-step{width:140px;text-align:center}',
@@ -1171,139 +1188,541 @@
     });
   }
 
-  // ---------------------------------------------------------------- Pestaña "Conectar acordes"
-  function parseProgression(text) {
-    var bars = String(text || '').split('|').map(function (b) {
-      return b.trim().split(/\s+/).filter(Boolean).filter(function (c) { return parseChord(c); });
-    }).filter(function (b) { return b.length; });
-    if (bars.length === 1 && bars[0].length > 1 && String(text).indexOf('|') < 0) bars = bars[0].map(function (c) { return [c]; });
-    return bars.map(function (b) { return b.map(function (c) { return { chord: c }; }); });
+  // ---------------------------------------------------------------- Pestaña "Conectar acordes" (con compás y tiempos)
+  var METERS = {
+    '4/4':  { beats: 4,  accents: [0],          strong: [0, 2],       compound: false, label: '4/4', pass: 2 },
+    '3/4':  { beats: 3,  accents: [0],          strong: [0],          compound: false, label: '3/4', pass: 2 },
+    '2/4':  { beats: 2,  accents: [0],          strong: [0],          compound: false, label: '2/4', pass: 1 },
+    '6/8':  { beats: 6,  accents: [0, 3],       strong: [0, 3],       compound: true,  label: '6/8', pass: 3 },
+    '12/8': { beats: 12, accents: [0, 3, 6, 9], strong: [0, 6],       compound: true,  label: '12/8', pass: 9 }
+  };
+  function meterOf(m) { return METERS[m] || METERS['4/4']; }
+  function isSustain(t) { return /^(\/|\.|-|%)$/.test(t); }
+
+  /**
+   * Lee una progresión por compases. Dentro del compás:
+   *  - "Am"            → todo el compás
+   *  - "Am G7"         → se reparten parejo (mitad y mitad)
+   *  - "Am / G7 /"     → un símbolo por tiempo: "/" (o ".") mantiene el acorde anterior
+   *  - "/ / Dm /"      → el compás empieza con el acorde del compás anterior y cambia en el tiempo 3
+   * Devuelve [[{ chord, start, len, cont? }, ...], ...]
+   */
+  function parseProgression(text, beats) {
+    beats = beats || 4;
+    var raw = String(text || '').split('|');
+    var single = raw.length === 1;
+    var bars = [];
+    var lastChord = null;
+    raw.forEach(function (b) {
+      var toks = b.trim().split(/\s+/).filter(Boolean).filter(function (t) { return isSustain(t) || parseChord(t); });
+      if (!toks.length) return;
+      if (single && toks.length > 1 && !toks.some(isSustain)) { // "Am F C G" sin | = un compás por acorde
+        toks.forEach(function (t) { bars.push([{ chord: t, start: 0 }]); lastChord = t; });
+        return;
+      }
+      var items = [];
+      if (toks.some(isSustain) || toks.length === beats) {
+        var pos = 0;
+        toks.forEach(function (t) {
+          if (pos >= beats) return;
+          if (isSustain(t)) {
+            if (!items.length && lastChord) items.push({ chord: lastChord, start: 0, cont: true });
+          } else { items.push({ chord: t, start: pos }); lastChord = t; }
+          pos++;
+        });
+      } else {
+        var n = toks.length;
+        toks.forEach(function (t, i) { items.push({ chord: t, start: Math.floor(i * beats / n) }); lastChord = t; });
+      }
+      if (items.length) bars.push(items);
+    });
+    bars.forEach(function (bar) { fixLens(bar, beats); });
+    return bars;
+  }
+  function fixLens(bar, beats) {
+    bar.sort(function (a, b) { return a.start - b.start; });
+    bar.forEach(function (it, i) { it.len = (i < bar.length - 1 ? bar[i + 1].start : beats) - it.start; });
+  }
+  /** Escribe la progresión en texto, usando "/" solo cuando hace falta. */
+  function serializeProgression(bars, beats) {
+    beats = beats || 4;
+    return bars.map(function (bar) {
+      var n = bar.length;
+      var even = !bar.some(function (c) { return c.cont; }) && bar.every(function (c, i) { return c.start === Math.floor(i * beats / n); });
+      if (even) return bar.map(function (c) { return c.chord; }).join(' ');
+      var arr = [];
+      for (var i = 0; i < beats; i++) arr.push('/');
+      bar.forEach(function (c) { if (!c.cont) arr[c.start] = c.chord; });
+      return arr.join(' ');
+    }).join(' | ');
   }
 
   var PRESETS = [
-    { name: 'DannyLux · Gracias a ti', text: 'Dm7 | Gm9 | Cm7 | F9 | A#M7' },
-    { name: 'Sad indie ii–V–I', text: 'Am7 | D7 | Gmaj7 | Cmaj7' },
-    { name: 'Bélico menor', text: 'Bbm | C7 | Fm | Fm' },
-    { name: 'Tumbado · Amor tumbado', text: 'Bm | C#m | F#m7 | F#M7' },
-    { name: 'Laufey jazz-pop', text: 'Cmaj7 | Am7 | Dm7 | G13' },
-    { name: 'Cromático m7 → Cmaj9', text: 'Fmaj7 | Em7 Ebm7 | Dm7 G7b13 | Cmaj9' },
-    { name: 'Keshi · Understand (acordes)', text: 'Gm7 | C7sus2 C7b9 | Fmaj7 | Bbmaj7 | Bbm7 | Am7 | D7 | Gm7 C7b9' }
+    { name: 'DannyLux · Gracias a ti', text: 'Dm7 | Gm9 | Cm7 | F9 | A#M7', meter: '4/4', bpm: 78 },
+    { name: 'Sad indie ii–V–I', text: 'Am7 | D7 | Gmaj7 | Cmaj7', meter: '4/4', bpm: 80 },
+    { name: 'Bélico menor (6/8)', text: 'Bbm | C7 | Fm | Fm / / / C7 /', meter: '6/8', bpm: 72 },
+    { name: 'Tumbado · Amor tumbado (6/8)', text: 'Bm | C#m | F#m7 | F#M7', meter: '6/8', bpm: 66 },
+    { name: 'Laufey jazz-pop', text: 'Cmaj7 | Am7 | Dm7 | G13', meter: '4/4', bpm: 84 },
+    { name: 'Cromático m7 → Cmaj9', text: 'Fmaj7 | Em7 Ebm7 | Dm7 G7b13 | Cmaj9', meter: '4/4', bpm: 76 },
+    { name: 'Keshi · Understand (acordes)', text: 'Gm7 | C7sus2 / / C7b9 | Fmaj7 | Bbmaj7 | Bbm7 | Am7 | D7 | Gm7 / / C7b9', meter: '4/4', bpm: 82 },
+    { name: 'Vals 3/4 regional', text: 'G | D7 | D7 | G / D7', meter: '3/4', bpm: 120 }
   ];
 
+  function diatonicChords(key) {
+    var t = key.tonic, ref = key.mode === 'minor' ? (FLAT_KEYS.indexOf((t + 3) % 12) >= 0 ? 'Bb' : 'G') : (FLAT_KEYS.indexOf(t) >= 0 ? 'Bb' : 'G');
+    var deg = key.mode === 'minor'
+      ? [[0, 'm7', 'i'], [2, 'm7b5', 'iiø'], [3, 'maj7', 'III'], [5, 'm7', 'iv'], [7, '7', 'V7'], [8, 'maj7', 'VI'], [10, '7', 'VII']]
+      : [[0, 'maj7', 'I'], [2, 'm7', 'ii'], [4, 'm7', 'iii'], [5, 'maj7', 'IV'], [7, '7', 'V7'], [9, 'm7', 'vi'], [11, 'm7b5', 'viiø']];
+    return deg.map(function (d) { return { chord: rootName(t + d[0], ref) + QUALITIES[d[1]].sym, degree: d[2] }; });
+  }
+
+  // ---- almacenamiento de progresiones (por defecto en el navegador; la app puede pasar el suyo)
+  var STORE_KEY = 'musihacks.progresiones';
+  var localStore = {
+    list: function () {
+      try { return Promise.resolve(JSON.parse(global.localStorage.getItem(STORE_KEY) || '[]')); } catch (e) { return Promise.resolve([]); }
+    },
+    save: function (item) {
+      return localStore.list().then(function (all) {
+        var i = all.findIndex(function (x) { return x.id === item.id; });
+        if (i >= 0) all[i] = item; else all.unshift(item);
+        try { global.localStorage.setItem(STORE_KEY, JSON.stringify(all)); } catch (e) {}
+        return item;
+      });
+    },
+    remove: function (id) {
+      return localStore.list().then(function (all) {
+        all = all.filter(function (x) { return x.id !== id; });
+        try { global.localStorage.setItem(STORE_KEY, JSON.stringify(all)); } catch (e) {}
+        return true;
+      });
+    }
+  };
+
+  // ---- reproducción con tiempos
+  var clickSynth = null, playTimers = [];
+  function stopPlayback(el) {
+    playTimers.forEach(clearTimeout); playTimers = [];
+    try { if (synth) synth.releaseAll(); } catch (e) {}
+    if (el) el.querySelectorAll('.cs-now').forEach(function (n) { n.classList.remove('cs-now'); });
+  }
+  function strumNotes(v, light) {
+    var ns = [];
+    v.frets.forEach(function (f, s) { if (f != null) ns.push(OPEN_MIDI[s] + f); });
+    return light ? ns.slice(-3) : ns;
+  }
   /**
-   * mountConnector(el, { progression:'Dm7 | Gm9 Cm7 | F9 | A#M7', style:'todas', onChange(bars) })
-   * Compases separados por "|". Dos acordes en un compás = el 2º es de transición.
+   * Toca la progresión respetando el compás. opts: { meter, bpm, metronome, mode:'tiempos'|'cambios', loop, el (para resaltar), onEnd }
+   */
+  function playProgression(bars, opts) {
+    var Tone = ensureSynth();
+    opts = opts || {};
+    var M = meterOf(opts.meter);
+    var bpm = opts.bpm || 80;
+    var beat = M.compound ? 60 / bpm / 3 : 60 / bpm;
+    var el = opts.el;
+    stopPlayback(el);
+    if (!clickSynth && Tone) {
+      clickSynth = new Tone.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.02 } }).toDestination();
+      clickSynth.volume.value = -22;
+    }
+    var total = bars.length * M.beats;
+    var t0 = Tone ? Tone.now() + 0.08 : 0;
+    for (var bi = 0; bi < bars.length; bi++) {
+      for (var b = 0; b < M.beats; b++) {
+        var item = null;
+        bars[bi].forEach(function (c) { if (c.start <= b) item = c; });
+        var at = (bi * M.beats + b) * beat;
+        var accent = M.accents.indexOf(b) >= 0;
+        if (Tone && item && item.v) {
+          var isStart = item.start === b && !item.cont;
+          if (isStart || opts.mode !== 'cambios' || (item.cont && b === 0)) {
+            var ns = strumNotes(item.v, !isStart && !accent);
+            var vel = isStart ? 0.9 : (accent ? 0.7 : 0.4);
+            ns.forEach(function (m, k) {
+              synth.triggerAttackRelease(Tone.Frequency(m, 'midi').toNote(), Math.max(beat * 1.6, 0.25), t0 + at + k * 0.018, vel);
+            });
+          }
+        }
+        if (Tone && opts.metronome) clickSynth.triggerAttackRelease(accent && b === 0 ? 'G6' : (accent ? 'D6' : 'C6'), 0.03, t0 + at);
+        if (el) (function (bi, b, at) {
+          playTimers.push(setTimeout(function () {
+            el.querySelectorAll('.cs-now').forEach(function (n) { n.classList.remove('cs-now'); });
+            var cell = el.querySelector('[data-beat="' + bi + ',' + b + '"]');
+            if (cell) cell.classList.add('cs-now');
+            var it = null, ci = -1;
+            bars[bi].forEach(function (c, k) { if (c.start <= b) { it = c; ci = k; } });
+            var card = el.querySelector('[data-pick="' + bi + ',' + ci + '"]');
+            if (card) card.classList.add('cs-now');
+          }, (at + 0.08) * 1000));
+        })(bi, b, at);
+      }
+    }
+    playTimers.push(setTimeout(function () {
+      if (el) el.querySelectorAll('.cs-now').forEach(function (n) { n.classList.remove('cs-now'); });
+      if (opts.loop) playProgression(bars, opts); else if (opts.onEnd) opts.onEnd();
+    }, (total * beat + 0.1) * 1000));
+  }
+
+  /**
+   * mountConnector(el, { progression, meter:'4/4'|'3/4'|'6/8'|..., bpm, styles, artists, storage, onChange })
+   * storage (opcional): { list():Promise<[]>, save(item):Promise, remove(id):Promise } — por defecto, el navegador.
    */
   function mountConnector(el, opts) {
     injectCSS();
     opts = opts || {};
     el.classList.add('cs-wrap');
+    var store = opts.storage || localStore;
     var state = {
       text: opts.progression || PRESETS[0].text,
+      meter: opts.meter || PRESETS[0].meter,
+      bpm: opts.bpm || PRESETS[0].bpm,
+      metronome: true, loop: false, playMode: 'tiempos', playing: false,
       styles: filtersOf(opts).styles.slice(),
       artists: filtersOf(opts).artists.slice(),
       labels: opts.labels || 'intervals',
       minFret: opts.minFret == null ? 3 : opts.minFret,
-      bars: []
+      bars: [], edit: null, msg: '',
+      tryChord: '', tryV: null,
+      saved: [], savedId: null, name: '', confirmDel: null
     };
+    function beats() { return meterOf(state.meter).beats; }
     function flat() { var o = []; state.bars.forEach(function (b, bi) { b.forEach(function (c, ci) { o.push({ c: c, bi: bi, ci: ci }); }); }); return o; }
-    function serialize() {
-      return state.bars.map(function (b) { return b.map(function (c) { return c.chord; }).join(' '); }).join(' | ');
+    function serialize() { return serializeProgression(state.bars, beats()); }
+    function syncCont() {
+      state.bars.forEach(function (bar, bi) {
+        fixLens(bar, beats());
+        var first = bar[0];
+        if (first && first.cont) {
+          var pb = state.bars[bi - 1];
+          if (!pb) { first.cont = false; return; }
+          var lastC = pb[pb.length - 1];
+          first.chord = lastC.chord;
+        }
+      });
     }
     function optimize() {
-      var f = flat();
+      syncCont();
+      var f = flat().filter(function (x) { return !x.c.cont; });
       var chosen = optimizeProgression(f.map(function (x) { return x.c; }), { styles: state.styles, artists: state.artists, minFret: state.minFret });
       f.forEach(function (x, i) { if (chosen[i]) { x.c.v = chosen[i]; x.c.shapeId = chosen[i].shapeId; x.c.octave = chosen[i].octave; } });
+      state.bars.forEach(function (bar, bi) {
+        if (bar[0] && bar[0].cont) { var pb = state.bars[bi - 1], lc = pb[pb.length - 1]; bar[0].v = lc.v; bar[0].shapeId = lc.shapeId; bar[0].octave = lc.octave; }
+      });
     }
     function load(text) {
       state.text = text;
-      state.bars = parseProgression(text);
+      state.bars = parseProgression(text, beats());
+      state.edit = null;
       optimize();
       render();
     }
-    function changed() { if (opts.onChange) opts.onChange(JSON.parse(JSON.stringify(state.bars, function (k, v) { return k === 'v' ? undefined : v; }))); }
+    function exportBars() {
+      return JSON.parse(JSON.stringify(state.bars, function (k, v) { return k === 'v' ? undefined : v; }));
+    }
+    function changed() {
+      if (opts.onChange) opts.onChange({ meter: state.meter, bpm: state.bpm, text: serialize(), bars: exportBars() });
+    }
+    function refreshSaved() { return store.list().then(function (l) { state.saved = l || []; render(); }); }
+
+    function beatGrid(bar, bi) {
+      var M = meterOf(state.meter), cells = '';
+      for (var b = 0; b < M.beats; b++) {
+        var at = null, idx = -1;
+        bar.forEach(function (c, k) { if (c.start <= b) { at = c; idx = k; } });
+        var starts = at && at.start === b && !at.cont;
+        var editing = state.edit && state.edit.bi === bi && state.edit.beat === b;
+        cells += '<button type="button" class="cs-beat c' + (idx % 4) + (M.accents.indexOf(b) >= 0 ? ' acc' : '') + (starts ? ' st' : '') + (editing ? ' ed' : '') +
+          '" data-beat="' + bi + ',' + b + '" title="Tiempo ' + (b + 1) + ': click para poner o cambiar un acorde aquí">' +
+          '<span class="n">' + (b + 1) + '</span><span class="c">' + (starts ? esc(at.chord) : (at ? '·' : '')) + '</span></button>';
+      }
+      return '<div class="cs-beats" style="grid-template-columns:repeat(' + M.beats + ',minmax(30px,1fr))">' + cells + '</div>';
+    }
+    function editorHtml() {
+      var e = state.edit;
+      if (!e) return '';
+      var bar = state.bars[e.bi], at = null;
+      bar.forEach(function (c) { if (c.start <= e.beat) at = c; });
+      var starts = at && at.start === e.beat && !at.cont;
+      return '<div class="cs-editor"><b>Compás ' + (e.bi + 1) + ', tiempo ' + (e.beat + 1) + '</b>' +
+        (at ? ' <span class="cs-dim">ahora suena ' + esc(at.chord) + (starts ? ' (empieza aquí)' : '') + '</span>' : '') +
+        '<input class="cs-input cs-ed-in" placeholder="Acorde, ej: G7b9" value="' + esc(starts ? at.chord : '') + '">' +
+        '<button type="button" class="cs-chip on" data-ed="put">' + (starts ? 'Cambiar' : 'Poner aquí') + '</button>' +
+        (starts && !(e.bi === 0 && e.beat === 0) ? '<button type="button" class="cs-chip" data-ed="del">' + (e.beat === 0 ? 'Que siga el acorde anterior' : 'Quitar este cambio') + '</button>' : '') +
+        '<button type="button" class="cs-chip" data-ed="cancel">Cerrar</button>' +
+        (state.msg ? '<span class="cs-err">' + esc(state.msg) + '</span>' : '') + '</div>';
+    }
 
     function render() {
       var f = flat();
+      var M = meterOf(state.meter);
+      var keyNow = detectKey(f.map(function (x) { return x.c.chord; }));
       var html = '';
+      // fila 1: progresión
       html += '<div class="cs-row"><span class="cs-label">Progresión</span>' +
-        '<input class="cs-input" value="' + esc(serialize() || state.text) + '" placeholder="Dm7 | Gm9 | Cm7 F9 | A#M7">' +
-        '<button type="button" class="cs-chip on" data-act="load">Conectar</button>' +
-        '<button type="button" class="cs-chip" data-act="play">▶ Tocar</button></div>';
+        '<input class="cs-input cs-prog-in" value="' + esc(serialize() || state.text) + '" placeholder="Am | Dm / G7 / | C (compases con |, / mantiene el acorde)">' +
+        '<button type="button" class="cs-chip on" data-act="load">Conectar</button></div>';
+      // fila 2: compás, tempo, reproducción
+      html += '<div class="cs-row"><span class="cs-label">Compás</span>' + Object.keys(METERS).map(function (m) {
+        return '<button type="button" class="cs-chip' + (state.meter === m ? ' on' : '') + '" data-meter="' + m + '">' + m + '</button>';
+      }).join('') +
+        '<span class="cs-label" style="margin-left:10px">Tempo</span><input type="number" class="cs-num" min="30" max="240" value="' + state.bpm + '" data-bpm>' +
+        '<span class="cs-dim">BPM' + (M.compound ? ' (pulso de 3 corcheas)' : '') + '</span>' +
+        '<button type="button" class="cs-chip' + (state.playing ? ' on' : '') + '" data-act="' + (state.playing ? 'stop' : 'play') + '">' + (state.playing ? '■ Detener' : '▶ Tocar') + '</button>' +
+        '<button type="button" class="cs-chip' + (state.metronome ? ' on' : '') + '" data-tog="metronome">Metrónomo</button>' +
+        '<button type="button" class="cs-chip' + (state.loop ? ' on' : '') + '" data-tog="loop">Repetir</button>' +
+        '<button type="button" class="cs-chip' + (state.playMode === 'tiempos' ? ' on' : '') + '" data-tog="playMode">' + (state.playMode === 'tiempos' ? 'Rasgueo en cada tiempo' : 'Solo en los cambios') + '</button></div>';
+      if (M.compound) html += '<div class="cs-desc">En ' + M.label + ' se cuenta 1-2-3 4-5-6: los acentos van en el 1 y el 4 (los bajos), y el rasgueo rellena el resto.</div>';
+      // fila 3: ejemplos
       html += '<div class="cs-row"><span class="cs-label">Ejemplos</span>' + PRESETS.map(function (p, i) {
         return '<button type="button" class="cs-chip" data-preset="' + i + '">' + esc(p.name) + '</button>';
       }).join('') + '</div>';
+      // probar acordes
+      html += '<div class="cs-try"><div class="cs-row"><span class="cs-label">Probar</span>' +
+        '<input class="cs-input cs-try-in" style="max-width:180px" placeholder="ej: Cmaj9" value="' + esc(state.tryChord) + '">' +
+        '<button type="button" class="cs-chip" data-act="try">▶ Escuchar</button>' +
+        '<button type="button" class="cs-chip" data-act="tryadd">+ Agregar como compás</button>' +
+        (state.tryV ? '<span class="cs-trymini">' + renderDiagram(state.tryV, { width: 92, labels: 'none' }) + '</span>' : '') +
+        '</div><div class="cs-row"><span class="cs-label">De ' + esc(keyNow.name) + '</span>' +
+        diatonicChords(keyNow).map(function (d) {
+          return '<button type="button" class="cs-chip" data-try="' + esc(d.chord) + '"><small class="cs-dim">' + d.degree + '</small> ' + esc(d.chord) + '</button>';
+        }).join('') + '<span class="cs-hint">click = escuchar (queda listo para agregar)</span></div></div>';
       html += styleTabsHtml(state.styles);
       html += artistChipsHtml(state.artists);
       html += '<div class="cs-row"><button type="button" class="cs-chip" data-act="opt">✦ Optimizar formas (menos movimiento)</button>' +
         '<button type="button" class="cs-chip" data-act="auto">✦ Auto-transiciones (1 por compás)</button>' +
         '<button type="button" class="cs-chip" data-act="clear">Quitar transiciones</button>' +
-        '<span class="cs-desc" style="margin:0 0 0 6px">Separa compases con |. Anillo = dedo que no se mueve. Click en un acorde para cambiar su forma.</span></div>';
+        '<span class="cs-desc" style="margin:0 0 0 6px">Toca una casilla de tiempo para poner un acorde justo ahí. Anillo = dedo que no se mueve.</span></div>';
+      // cadena
       html += '<div class="cs-chain">';
       state.bars.forEach(function (bar, bi) {
-        html += '<div class="cs-bar"><div class="cs-bar-n">Compás ' + (bi + 1) + '</div><div class="cs-bar-inner">';
+        html += '<div class="cs-bar"><div class="cs-bar-n">Compás ' + (bi + 1) + ' <button type="button" class="cs-mini" data-delbar="' + bi + '" title="Borrar compás">×</button></div>' +
+          beatGrid(bar, bi) + '<div class="cs-bar-inner">';
         bar.forEach(function (c, ci) {
           var idx = f.findIndex(function (x) { return x.bi === bi && x.ci === ci; });
-          var prevV = idx > 0 ? f[idx - 1].c.v : null;
-          var info = prevV && c.v ? transitionInfo(prevV, c.v) : null;
+          var span = c.len === 1 ? 'tiempo ' + (c.start + 1) : 'tiempos ' + (c.start + 1) + '–' + (c.start + c.len);
+          if (c.cont) {
+            html += '<div class="cs-step cs-contstep"><div class="cs-pass-label">' + span + '</div><div class="cs-card cs-cont">↳ sigue<br><b>' + esc(c.chord) + '</b></div></div>';
+            return;
+          }
+          var prevItem = null;
+          for (var k = idx - 1; k >= 0; k--) { if (!f[k].c.cont) { prevItem = f[k].c; break; } }
+          var info = prevItem && prevItem.v && c.v ? transitionInfo(prevItem.v, c.v) : null;
           html += '<div class="cs-step' + (c.passing ? ' cs-passing' : '') + '">' +
-            (c.passing ? '<div class="cs-pass-label">transición' + (c.title ? ' · ' + esc(c.title) : '') + ' <button type="button" class="cs-mini" data-del="' + bi + ',' + ci + '" title="Quitar">×</button></div>' : '<div class="cs-pass-label">&nbsp;</div>') +
+            '<div class="cs-pass-label">' + span + (c.passing ? ' · transición <button type="button" class="cs-mini" data-del="' + bi + ',' + ci + '" title="Quitar">×</button>' : '') + '</div>' +
             '<div class="cs-card cs-chord" data-pick="' + bi + ',' + ci + '">' +
             (c.v ? renderDiagram(c.v, { labels: state.labels, keep: info ? info.kept : null, width: 128 }) + '<div class="cs-name">' + esc(c.v.name) + '</div>' : '<div class="cs-empty">' + esc(c.chord) + ': sin forma</div>') +
             '</div>' + (info ? badgeHtml(info) : '<div class="cs-badge l-none">inicio</div>') + '</div>';
         });
         var nextBar = state.bars[bi + 1];
-        if (nextBar && bar.length < 3) {
+        if (nextBar && bar.length < M.beats && bar[bar.length - 1].start < M.beats - 1) {
           html += '<button type="button" class="cs-addpass" data-addpass="' + bi + '" title="Agregar acorde de transición hacia ' + esc(nextBar[0].chord) + '">+ transición<br><small>→ ' + esc(nextBar[0].chord) + '</small></button>';
         }
-        html += '</div></div>';
+        html += '</div>' + (state.edit && state.edit.bi === bi ? editorHtml() : '') + '</div>';
       });
+      html += '<button type="button" class="cs-addbar" data-act="addbar">+ compás</button></div>';
+      // guardar
+      html += '<div class="cs-save"><div class="cs-row"><span class="cs-label">Guardar</span>' +
+        '<input class="cs-input cs-name-in" style="max-width:260px" placeholder="Nombre, ej: intro sad en Dm" value="' + esc(state.name) + '">' +
+        '<button type="button" class="cs-chip on" data-act="save">' + (state.savedId ? 'Guardar cambios' : 'Guardar progresión') + '</button>' +
+        (state.savedId ? '<button type="button" class="cs-chip" data-act="saveas">Guardar como nueva</button>' : '') +
+        '<span class="cs-dim cs-savemsg"></span></div>';
+      if (state.saved.length) {
+        html += '<div class="cs-savedlist">' + state.saved.map(function (p) {
+          var nb = (p.bars || []).length;
+          return '<div class="cs-saveditem' + (p.id === state.savedId ? ' on' : '') + '"><div><b>' + esc(p.name) + '</b><div class="cs-dim">' + esc(p.meter) + ' · ' + p.bpm + ' BPM · ' + nb + ' compás' + (nb === 1 ? '' : 'es') + ' · ' + esc((p.text || '').slice(0, 60)) + '</div></div>' +
+            '<div><button type="button" class="cs-chip" data-loadsaved="' + esc(p.id) + '">Abrir</button>' +
+            (state.confirmDel === p.id
+              ? '<span class="cs-dim"> ¿Borrar? </span><button type="button" class="cs-chip" data-delsaved="' + esc(p.id) + '">Sí, borrar</button><button type="button" class="cs-chip" data-act="nodel">No</button>'
+              : '<button type="button" class="cs-chip" data-askdel="' + esc(p.id) + '">Borrar</button>') + '</div></div>';
+        }).join('') + '</div>';
+      } else html += '<div class="cs-dim" style="margin:4px 0 0 2px">Aún no tienes progresiones guardadas.</div>';
       html += '</div>';
       el.innerHTML = html;
+      var ei = el.querySelector('.cs-ed-in'); if (ei) ei.focus();
+    }
+
+    function putChord(bi, beat, name) {
+      var p = parseChord(name);
+      if (!p) { state.msg = 'No reconozco "' + name + '"'; return render(); }
+      state.msg = '';
+      var bar = state.bars[bi];
+      var ex = bar.filter(function (c) { return c.start === beat; })[0];
+      if (ex) { ex.chord = name; ex.cont = false; ex.locked = false; ex.v = null; }
+      else bar.push({ chord: name, start: beat });
+      fixLens(bar, beats());
+      state.edit = null;
+      optimize(); render(); changed();
+    }
+    function delChange(bi, beat) {
+      var bar = state.bars[bi];
+      var i = bar.findIndex(function (c) { return c.start === beat; });
+      if (i < 0) return;
+      if (beat === 0) { if (bi === 0) return; bar[0].cont = true; bar[0].passing = false; }
+      else bar.splice(i, 1);
+      state.edit = null;
+      optimize(); render(); changed();
+    }
+    function passStart(bar) {
+      var M = meterOf(state.meter);
+      var s = Math.max(M.pass, bar[bar.length - 1].start + 1);
+      return s < M.beats ? s : -1;
+    }
+    function snapshot() {
+      return {
+        id: state.savedId || ('p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+        name: state.name || ('Progresión ' + new Date().toLocaleDateString()),
+        meter: state.meter, bpm: state.bpm, styles: state.styles, artists: state.artists,
+        text: serialize(), bars: exportBars(), updatedAt: new Date().toISOString()
+      };
+    }
+    function openSaved(p) {
+      state.meter = p.meter || '4/4'; state.bpm = p.bpm || 80;
+      state.styles = (p.styles || []).slice(); state.artists = (p.artists || []).slice();
+      state.bars = (p.bars || []).map(function (bar) { return bar.map(function (c) { return JSON.parse(JSON.stringify(c)); }); });
+      if (!state.bars.length) state.bars = parseProgression(p.text || '', beats());
+      state.bars.forEach(function (bar) { bar.forEach(function (c) {
+        if (c.locked && c.shapeId) c.v = findVoicing(c.shapeId, c.chord, { octave: c.octave || 0, minFret: state.minFret });
+      }); });
+      state.savedId = p.id; state.name = p.name; state.edit = null;
+      optimize(); render(); changed();
     }
 
     el.addEventListener('click', function (e) {
       var t;
-      if ((t = e.target.closest('[data-preset]'))) return load(PRESETS[Number(t.getAttribute('data-preset'))].text);
+      if ((t = e.target.closest('[data-preset]'))) {
+        var pr = PRESETS[Number(t.getAttribute('data-preset'))];
+        state.meter = pr.meter || state.meter; state.bpm = pr.bpm || state.bpm; state.savedId = null; state.name = pr.name;
+        stopPlayback(el); state.playing = false;
+        load(pr.text); return changed();
+      }
+      if ((t = e.target.closest('[data-meter]'))) {
+        var oldB = beats(); state.meter = t.getAttribute('data-meter'); var nb = beats();
+        state.bars.forEach(function (bar) {
+          var seen = {};
+          bar.forEach(function (c) { c.start = Math.min(nb - 1, Math.round(c.start * nb / oldB)); });
+          for (var i = bar.length - 1; i >= 0; i--) { if (seen[bar[i].start]) bar.splice(i, 1); else seen[bar[i].start] = 1; }
+        });
+        state.edit = null; optimize(); render(); return changed();
+      }
+      if ((t = e.target.closest('[data-tog]'))) {
+        var k = t.getAttribute('data-tog');
+        if (k === 'playMode') state.playMode = state.playMode === 'tiempos' ? 'cambios' : 'tiempos'; else state[k] = !state[k];
+        return render();
+      }
+      if ((t = e.target.closest('[data-beat]'))) {
+        var pb = t.getAttribute('data-beat').split(',').map(Number);
+        state.edit = (state.edit && state.edit.bi === pb[0] && state.edit.beat === pb[1]) ? null : { bi: pb[0], beat: pb[1] };
+        state.msg = ''; return render();
+      }
+      if ((t = e.target.closest('[data-ed]'))) {
+        var a = t.getAttribute('data-ed');
+        if (a === 'cancel') { state.edit = null; return render(); }
+        if (a === 'put') return putChord(state.edit.bi, state.edit.beat, el.querySelector('.cs-ed-in').value.trim());
+        if (a === 'del') return delChange(state.edit.bi, state.edit.beat);
+      }
+      if ((t = e.target.closest('[data-try]'))) {
+        state.tryChord = t.getAttribute('data-try');
+        var lastV = (flat().slice(-1)[0] || {}).c; lastV = lastV && lastV.v;
+        state.tryV = (rankByTransition(state.tryChord, lastV, null, { minFret: state.minFret })[0]) || null;
+        if (state.tryV) { if (lastV) playSequence([lastV, state.tryV], 0.8); else play(state.tryV); }
+        return render();
+      }
       if ((t = e.target.closest('[data-ms]'))) { applyMulti(state, t); flat().forEach(function (x) { if (!x.c.passing) x.c.locked = false; }); optimize(); render(); return changed(); }
+      if ((t = e.target.closest('[data-delbar]'))) {
+        state.bars.splice(Number(t.getAttribute('data-delbar')), 1); state.edit = null; optimize(); render(); return changed();
+      }
+      if ((t = e.target.closest('[data-loadsaved]'))) {
+        var id = t.getAttribute('data-loadsaved');
+        var p = state.saved.filter(function (x) { return x.id === id; })[0]; if (p) openSaved(p); return;
+      }
+      if ((t = e.target.closest('[data-askdel]'))) { state.confirmDel = t.getAttribute('data-askdel'); return render(); }
+      if ((t = e.target.closest('[data-delsaved]'))) {
+        var did = t.getAttribute('data-delsaved');
+        store.remove(did).then(function () { if (state.savedId === did) state.savedId = null; state.confirmDel = null; return refreshSaved(); });
+        return;
+      }
       if ((t = e.target.closest('[data-act]'))) {
         var act = t.getAttribute('data-act');
-        if (act === 'load') { load(el.querySelector('.cs-input').value); return changed(); }
-        if (act === 'play') return playSequence(flat().map(function (x) { return x.c.v; }), 1.0);
+        if (act === 'load') { state.savedId = null; load(el.querySelector('.cs-prog-in').value); return changed(); }
+        if (act === 'play') {
+          state.playing = true; render();
+          playProgression(state.bars, { meter: state.meter, bpm: state.bpm, metronome: state.metronome, loop: state.loop, mode: state.playMode, el: el,
+            onEnd: function () { state.playing = false; render(); } });
+          return;
+        }
+        if (act === 'stop') { stopPlayback(el); state.playing = false; return render(); }
         if (act === 'opt') { flat().forEach(function (x) { x.c.locked = false; }); optimize(); render(); return changed(); }
-        if (act === 'clear') { state.bars = state.bars.map(function (b) { return b.filter(function (c) { return !c.passing; }); }); optimize(); render(); return changed(); }
+        if (act === 'clear') { state.bars = state.bars.map(function (b) { var r = b.filter(function (c) { return !c.passing; }); return r.length ? r : b.slice(0, 1); }); optimize(); render(); return changed(); }
         if (act === 'auto') {
           state.bars.forEach(function (bar, bi) {
-            var nb = state.bars[bi + 1];
-            if (!nb || bar.length >= 2) return; // el compás ya tiene su acorde de paso
+            var nb2 = state.bars[bi + 1];
+            if (!nb2 || bar.length >= 2) return; // el compás ya tiene su acorde de paso
+            var st = passStart(bar); if (st < 0) return;
             var last = bar[bar.length - 1];
-            var ideas = suggestTransitions(nb[0].chord, { prev: last.v, next: nb[0].v, styles: state.styles, minFret: state.minFret });
-            if (ideas[0]) bar.push({ chord: ideas[0].chord, passing: true, title: ideas[0].title, shapeId: ideas[0].voicing.shapeId, octave: ideas[0].voicing.octave, v: ideas[0].voicing });
+            var ideas = suggestTransitions(nb2[0].chord, { prev: last.v, next: nb2[0].v, styles: state.styles, minFret: state.minFret });
+            if (ideas[0]) bar.push({ chord: ideas[0].chord, start: st, passing: true, title: ideas[0].title, shapeId: ideas[0].voicing.shapeId, octave: ideas[0].voicing.octave, v: ideas[0].voicing });
           });
           optimize(); render(); return changed();
         }
+        if (act === 'addbar') {
+          var lb = state.bars[state.bars.length - 1];
+          state.bars.push([{ chord: lb ? lb[lb.length - 1].chord : 'C', start: 0 }]);
+          state.edit = { bi: state.bars.length - 1, beat: 0 };
+          optimize(); render(); return changed();
+        }
+        if (act === 'try') {
+          var nm = el.querySelector('.cs-try-in').value.trim();
+          if (!parseChord(nm)) return;
+          var last2 = (flat().slice(-1)[0] || {}).c; last2 = last2 && last2.v;
+          state.tryChord = nm; state.tryV = rankByTransition(nm, last2, null, { minFret: state.minFret })[0] || null;
+          if (state.tryV) { if (last2) playSequence([last2, state.tryV], 0.8); else play(state.tryV); }
+          return render();
+        }
+        if (act === 'tryadd') {
+          var nm2 = el.querySelector('.cs-try-in').value.trim() || state.tryChord;
+          if (!parseChord(nm2)) return;
+          var item = { chord: nm2, start: 0 };
+          if (state.tryV && state.tryV.chord && parseChord(nm2).name === parseChord(state.tryV.chord).name) { item.v = state.tryV; item.shapeId = state.tryV.shapeId; item.octave = state.tryV.octave; item.locked = true; }
+          state.bars.push([item]);
+          optimize(); render(); return changed();
+        }
+        if (act === 'save' || act === 'saveas') {
+          state.name = el.querySelector('.cs-name-in').value.trim() || state.name;
+          if (act === 'saveas') state.savedId = null;
+          var snap = snapshot();
+          store.save(snap).then(function () {
+            state.savedId = snap.id; state.name = snap.name;
+            return refreshSaved();
+          }).then(function () { var m = el.querySelector('.cs-savemsg'); if (m) m.textContent = 'Guardada ✓'; });
+          return;
+        }
+        if (act === 'nodel') { state.confirmDel = null; return render(); }
       }
       if ((t = e.target.closest('[data-del]'))) {
-        var p = t.getAttribute('data-del').split(',').map(Number);
-        state.bars[p[0]].splice(p[1], 1); optimize(); render(); return changed();
+        var p2 = t.getAttribute('data-del').split(',').map(Number);
+        state.bars[p2[0]].splice(p2[1], 1); optimize(); render(); return changed();
       }
       if ((t = e.target.closest('[data-addpass]'))) {
         var bi = Number(t.getAttribute('data-addpass'));
-        var bar = state.bars[bi], nb = state.bars[bi + 1];
-        openTransitionPicker(nb[0].chord, { prev: bar[bar.length - 1].v, next: nb[0].v, styles: state.styles, minFret: state.minFret }).then(function (it) {
+        var bar = state.bars[bi], nb3 = state.bars[bi + 1];
+        var st2 = passStart(bar); if (st2 < 0) return;
+        openTransitionPicker(nb3[0].chord, { prev: bar[bar.length - 1].v, next: nb3[0].v, styles: state.styles, minFret: state.minFret }).then(function (it) {
           if (!it) return;
-          bar.push({ chord: it.chord, passing: true, title: it.title, shapeId: it.voicing.shapeId, octave: it.voicing.octave, v: it.voicing, locked: true });
+          bar.push({ chord: it.chord, start: st2, passing: true, title: it.title, shapeId: it.voicing.shapeId, octave: it.voicing.octave, v: it.voicing, locked: true });
           optimize(); render(); changed();
         });
         return;
       }
       if ((t = e.target.closest('[data-pick]'))) {
         var q = t.getAttribute('data-pick').split(',').map(Number);
-        var f = flat(), idx = f.findIndex(function (x) { return x.bi === q[0] && x.ci === q[1]; });
-        var c = f[idx].c;
+        var ff = flat().filter(function (x) { return !x.c.cont; });
+        var idx = ff.findIndex(function (x) { return x.bi === q[0] && x.ci === q[1]; });
+        if (idx < 0) return;
+        var c = ff[idx].c;
         openPicker(c.chord, {
           selected: c.shapeId, octave: c.octave, minFret: state.minFret,
-          prev: idx > 0 ? f[idx - 1].c.v : null, next: idx < f.length - 1 ? f[idx + 1].c.v : null
+          prev: idx > 0 ? ff[idx - 1].c.v : null, next: idx < ff.length - 1 ? ff[idx + 1].c.v : null
         }).then(function (v) {
           if (!v) return;
           c.v = v; c.shapeId = v.shapeId; c.octave = v.octave; c.locked = true;
@@ -1312,12 +1731,27 @@
       }
     });
     el.addEventListener('keydown', function (e) {
-      if (e.target.classList.contains('cs-input') && e.key === 'Enter') { load(e.target.value); changed(); }
+      if (e.key !== 'Enter') return;
+      if (e.target.classList.contains('cs-prog-in')) { state.savedId = null; load(e.target.value); changed(); }
+      if (e.target.classList.contains('cs-ed-in')) putChord(state.edit.bi, state.edit.beat, e.target.value.trim());
+      if (e.target.classList.contains('cs-try-in')) { var b2 = el.querySelector('[data-act="try"]'); if (b2) b2.click(); }
+    });
+    el.addEventListener('change', function (e) {
+      if (e.target.hasAttribute('data-bpm')) { state.bpm = Math.max(30, Math.min(240, Number(e.target.value) || 80)); changed(); }
+    });
+    el.addEventListener('input', function (e) {
+      if (e.target.classList.contains('cs-name-in')) state.name = e.target.value;
+      if (e.target.classList.contains('cs-try-in')) state.tryChord = e.target.value;
     });
     load(state.text);
+    refreshSaved();
     return {
       load: load,
-      getBars: function () { return JSON.parse(JSON.stringify(state.bars, function (k, v) { return k === 'v' ? undefined : v; })); }
+      setMeter: function (m) { if (METERS[m]) { state.meter = m; load(serialize()); } },
+      getBars: exportBars,
+      getProgression: function () { return { meter: state.meter, bpm: state.bpm, text: serialize(), bars: exportBars() }; },
+      openSaved: openSaved,
+      refreshSaved: refreshSaved
     };
   }
 
@@ -1803,6 +2237,8 @@
     transitionInfo: transitionInfo, candidates: candidates, rankByTransition: rankByTransition,
     optimizeProgression: optimizeProgression, suggestTransitions: suggestTransitions, openTransitionPicker: openTransitionPicker,
     mountConnector: mountConnector, parseProgression: parseProgression, playSequence: playSequence, PRESETS: PRESETS,
+    METERS: METERS, serializeProgression: serializeProgression, playProgression: playProgression, stopPlayback: stopPlayback,
+    diatonicChords: diatonicChords, progressionStore: localStore,
     mountRequinto: mountRequinto, harmonizeMelody: harmonizeMelody, parseMelodyText: parseMelodyText, parseAsciiTab: parseAsciiTab,
     detectKey: detectKey, buildTab: buildTab, intervalGuide: intervalGuide, filtersOf: filtersOf,
     styleLabel: styleLabel, _OPEN_PC: OPEN_PC, _pc: pc

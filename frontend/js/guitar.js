@@ -679,6 +679,17 @@ const Guitar = (() => {
             cardEl.className = 'song-map-chord' + (chord.passing ? ' song-map-chord--passing' : '');
         }
 
+        // Build a voicing-like object for prev/next context
+        function voicingFor(c) {
+            if (!c) return null;
+            if (c._shape && c._shape.shapeId) {
+                return ChordShapes.findVoicing(c._shape.shapeId, c.symbol, { octave: c._shape.octave });
+            }
+            // Fallback: use the frets from the song data
+            if (c.frets) return { chord: c.symbol, frets: c.frets };
+            return null;
+        }
+
         (song.sections || []).forEach(section => {
             const sec = document.createElement('div');
             sec.className = 'song-map-section';
@@ -693,12 +704,13 @@ const Guitar = (() => {
                 // Click to open shape picker
                 card.addEventListener('click', () => {
                     const idx = allChords.indexOf(chord);
-                    const prevC = allChords.slice(0, idx).reverse().find(c => c._shape.shapeId);
-                    const prev = prevC ? ChordShapes.findVoicing(prevC._shape.shapeId, prevC.symbol, { octave: prevC._shape.octave }) : null;
+                    const prevC = idx > 0 ? allChords[idx - 1] : null;
+                    const nextC = idx < allChords.length - 1 ? allChords[idx + 1] : null;
                     ChordShapes.openPicker(chord.symbol, {
                         selected: chord._shape.shapeId,
                         octave: chord._shape.octave,
-                        prev: prev
+                        prev: voicingFor(prevC),
+                        next: voicingFor(nextC)
                     }).then(v => {
                         if (v) {
                             chord._shape.shapeId = v.shapeId;
@@ -723,16 +735,9 @@ const Guitar = (() => {
                         addBtn.className = 'song-add-transition';
                         addBtn.innerHTML = '+ transici\u00f3n';
                         addBtn.addEventListener('click', () => {
-                            const idx = allChords.indexOf(chord);
-                            const prevV = chord._shape.shapeId
-                                ? ChordShapes.findVoicing(chord._shape.shapeId, chord.symbol, { octave: chord._shape.octave })
-                                : null;
-                            const nextV = nextChord._shape.shapeId
-                                ? ChordShapes.findVoicing(nextChord._shape.shapeId, nextChord.symbol, { octave: nextChord._shape.octave })
-                                : null;
                             ChordShapes.openTransitionPicker(nextChord.symbol, {
-                                prev: prevV,
-                                next: nextV
+                                prev: voicingFor(chord),
+                                next: voicingFor(nextChord)
                             }).then(it => {
                                 if (!it) return;
                                 const newChord = {
@@ -844,10 +849,48 @@ const Guitar = (() => {
         libEl.style.setProperty('--accent', '#e0565b');
         ChordShapes.mountLibrary(libEl, { root: 'C', quality: 'all', style: 'todas' });
 
-        // Mount connector
+        // Mount connector with API storage (falls back to localStorage)
         const conEl = document.getElementById('formas-panel-connector');
         conEl.style.setProperty('--accent', '#e0565b');
-        ChordShapes.mountConnector(conEl, { progression: ChordShapes.PRESETS[0].text });
+        const apiStorage = {
+            list: () => fetch('/api/progresiones').then(r => {
+                if (!r.ok) throw new Error(r.status);
+                return r.json();
+            }).catch(() => ChordShapes.progressionStore.list()),
+            save: (item) => fetch(`/api/progresiones/${encodeURIComponent(item.id)}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(item)
+            }).then(r => {
+                if (!r.ok) throw new Error(r.status);
+                return r.json();
+            }).catch(() => ChordShapes.progressionStore.save(item)),
+            remove: (id) => fetch(`/api/progresiones/${encodeURIComponent(id)}`, {
+                method: 'DELETE'
+            }).then(r => {
+                if (!r.ok) throw new Error(r.status);
+                return true;
+            }).catch(() => ChordShapes.progressionStore.remove(id))
+        };
+        // Migrate localStorage progressions to API on first load
+        ChordShapes.progressionStore.list().then(local => {
+            if (local && local.length) {
+                apiStorage.list().then(remote => {
+                    const remoteIds = new Set((remote || []).map(p => p.id));
+                    const toMigrate = local.filter(p => !remoteIds.has(p.id));
+                    if (toMigrate.length) {
+                        Promise.all(toMigrate.map(p =>
+                            fetch(`/api/progresiones/${encodeURIComponent(p.id)}`, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(p)
+                            }).catch(() => {})
+                        ));
+                    }
+                });
+            }
+        });
+        ChordShapes.mountConnector(conEl, { progression: ChordShapes.PRESETS[0].text, storage: apiStorage });
 
         // Mount requinto
         const reqEl = document.getElementById('formas-panel-requinto');
