@@ -1494,7 +1494,14 @@ const Guitar = (() => {
             },
         };
 
-        TabEditor.mount(mountEl, { tab: tab || undefined, storage: tabStorage });
+        TabEditor.mount(mountEl, {
+            tab: tab || undefined,
+            storage: tabStorage,
+            onBack: () => {
+                TabEditor.unmount();
+                renderTablaturaView();
+            },
+        });
     }
 
     function init() {

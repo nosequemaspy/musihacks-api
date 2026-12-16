@@ -16,6 +16,7 @@ const TabEditor = (() => {
     let currentDur = 4;        // default duration for new beats
     let isPlaying = false;
     let storage = null;
+    let _onBack = null;
     let _digitTimer = null;
     let _firstDigit = null;
     const DIGIT_TIMEOUT = 600; // ms for two-digit fret entry
@@ -25,6 +26,7 @@ const TabEditor = (() => {
     function mount(el, opts = {}) {
         rootEl = el;
         storage = opts.storage || null;
+        _onBack = opts.onBack || null;
 
         const tab = opts.tab || TabModel.createTab();
         state = TabModel.createState(tab);
@@ -37,6 +39,13 @@ const TabEditor = (() => {
         rootEl.setAttribute('tabindex', '0');
         rootEl.addEventListener('keydown', handleKey);
         rootEl.focus();
+
+        // Hide help if loading a tab that already has notes
+        const hasNotes = tab.measures.some(m => m.beats.some(b => b.notes && b.notes.length > 0));
+        if (hasNotes) hideHelp();
+
+        // Scroll into view
+        rootEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function unmount() {
@@ -59,6 +68,7 @@ const TabEditor = (() => {
         toolbar.className = 'tab-toolbar';
         toolbar.innerHTML = `
             <div class="tab-toolbar-left">
+                <button class="tab-btn tab-btn-back" title="Volver a la lista">← Lista</button>
                 <button class="tab-btn tab-btn-play" title="Tocar (Espacio)">▶ Tocar</button>
                 <button class="tab-btn tab-btn-stop" title="Detener" style="display:none">■ Stop</button>
                 <label class="tab-toolbar-item tab-loop-label">
@@ -157,12 +167,20 @@ const TabEditor = (() => {
             btn.addEventListener('click', () => applyTechnique(t.key));
             techBar.appendChild(btn);
         }
+        // Chord button (visible for discoverability)
+        const sep1 = document.createElement('span');
+        sep1.className = 'tab-tech-sep';
+        sep1.textContent = '|';
+        techBar.appendChild(sep1);
+        const chordBtn = document.createElement('button');
+        chordBtn.className = 'tab-tech-btn tab-chord-btn';
+        chordBtn.title = 'Agregar acorde al compás (C)';
+        chordBtn.textContent = '🎵 Acorde';
+        chordBtn.addEventListener('click', openChordPicker);
+        techBar.appendChild(chordBtn);
+
         // Harmonize button (requinto integration)
         if (typeof ChordShapes !== 'undefined') {
-            const sep = document.createElement('span');
-            sep.className = 'tab-tech-sep';
-            sep.textContent = '|';
-            techBar.appendChild(sep);
             const harmBtn = document.createElement('button');
             harmBtn.className = 'tab-tech-btn tab-harmonize-btn';
             harmBtn.title = 'Harmonizar melodía en 3ras/6tas (requinto)';
@@ -177,6 +195,26 @@ const TabEditor = (() => {
         svgContainer.className = 'tab-svg-container';
         svgContainer.addEventListener('click', handleSvgClick);
         rootEl.appendChild(svgContainer);
+
+        // Help panel (visible until user enters a note)
+        const helpPanel = document.createElement('div');
+        helpPanel.className = 'tab-help-panel';
+        helpPanel.id = 'tab-help-panel';
+        helpPanel.innerHTML = `
+            <div class="tab-help-title">Como usar el editor</div>
+            <div class="tab-help-grid">
+                <div class="tab-help-item"><kbd>0-9</kbd> Escribir nota (traste)</div>
+                <div class="tab-help-item"><kbd>Flechas</kbd> Mover cursor</div>
+                <div class="tab-help-item"><kbd>Enter</kbd> Siguiente beat / nuevo</div>
+                <div class="tab-help-item"><kbd>C</kbd> Agregar acorde al compas</div>
+                <div class="tab-help-item"><kbd>H P B V</kbd> Tecnicas (hammer, pull, bend, vibrato)</div>
+                <div class="tab-help-item"><kbd>/ \\</kbd> Slide arriba / abajo</div>
+                <div class="tab-help-item"><kbd>Espacio</kbd> Tocar / Parar</div>
+                <div class="tab-help-item"><kbd>Ctrl+S</kbd> Guardar</div>
+            </div>
+            <div class="tab-help-hint">Haz click en la tablatura y escribe numeros para agregar notas</div>
+        `;
+        rootEl.appendChild(helpPanel);
 
         // Status bar
         const statusBar = document.createElement('div');
@@ -202,6 +240,9 @@ const TabEditor = (() => {
         rootEl.appendChild(numPad);
 
         // Wire toolbar events
+        toolbar.querySelector('.tab-btn-back').addEventListener('click', () => {
+            if (_onBack) _onBack();
+        });
         toolbar.querySelector('.tab-btn-play').addEventListener('click', togglePlay);
         toolbar.querySelector('.tab-btn-stop').addEventListener('click', stopPlayback);
         toolbar.querySelector('.tab-meter').addEventListener('change', (e) => {
@@ -341,6 +382,14 @@ const TabEditor = (() => {
 
         // If beat is a rest, make it a note beat
         state.setNote(cursor.measure, cursor.beat, cursor.string, fret);
+
+        // Hide help panel after first note
+        hideHelp();
+    }
+
+    function hideHelp() {
+        const help = rootEl?.querySelector('#tab-help-panel');
+        if (help) help.style.display = 'none';
     }
 
     // ── Duration ───────────────────────────────────────────────
@@ -636,13 +685,15 @@ const TabEditor = (() => {
     // ── SVG click handler ──────────────────────────────────────
 
     function handleSvgClick(e) {
+        // Always restore focus when clicking on the SVG area
+        rootEl?.focus();
+
         const hit = TabRender.hitTest(e);
         if (hit) {
             cursor.measure = hit.measure;
             cursor.beat = hit.beat;
             cursor.string = hit.string;
             renderAll();
-            rootEl?.focus();
         }
     }
 

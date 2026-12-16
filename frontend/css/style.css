@@ -7702,6 +7702,14 @@ footer {
     background: rgba(63, 185, 80, 0.1);
     box-shadow: 0 0 8px rgba(63, 185, 80, 0.2);
 }
+.tab-btn-back {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    padding: 5px 10px;
+}
+.tab-btn-back:hover {
+    color: var(--text);
+}
 .tab-btn-stop {
     color: var(--accent);
     border-color: rgba(233, 69, 96, 0.3);
@@ -7976,6 +7984,16 @@ footer {
     user-select: none;
     font-size: 0.9rem;
 }
+.tab-chord-btn {
+    background: rgba(88, 166, 255, 0.1) !important;
+    border: 1px solid rgba(88, 166, 255, 0.3) !important;
+    color: var(--accent-blue) !important;
+    font-weight: 700;
+}
+.tab-chord-btn:hover {
+    background: rgba(88, 166, 255, 0.2) !important;
+    box-shadow: 0 0 8px rgba(88, 166, 255, 0.2);
+}
 .tab-harmonize-btn {
     background: rgba(224, 86, 91, 0.1) !important;
     border: 1px solid rgba(224, 86, 91, 0.3) !important;
@@ -7986,6 +8004,58 @@ footer {
     background: rgba(224, 86, 91, 0.2) !important;
     box-shadow: 0 0 8px rgba(224, 86, 91, 0.2);
 }
+
+/* Help panel */
+.tab-help-panel {
+    padding: 14px 18px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+}
+.tab-help-title {
+    font-weight: 700;
+    color: var(--accent-blue);
+    margin-bottom: 10px;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+.tab-help-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 6px 20px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+}
+.tab-help-item kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 0.75rem;
+    color: var(--text);
+    min-width: 24px;
+    text-align: center;
+    margin-right: 4px;
+}
+.tab-help-hint {
+    font-size: 0.85rem;
+    color: var(--accent-light);
+    font-weight: 600;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+}
+
+/* Cursor blink */
+@keyframes tabCursorBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+.tab-cursor-cell { animation: tabCursorBlink 1s ease-in-out infinite; }
 
 /* Requinto → Tab Editor bridge */
 .requinto-to-tab-bar { margin-top: 8px; }
