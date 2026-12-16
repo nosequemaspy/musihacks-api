@@ -1,4 +1,4 @@
-const CACHE_NAME = 'musihacks-v5';
+const CACHE_NAME = 'musihacks-v6';
 
 self.addEventListener('install', () => self.skipWaiting());
 

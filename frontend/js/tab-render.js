@@ -113,7 +113,7 @@ const TabRender = (() => {
 
         // Tuplet bracket
         if (beat.tuplet === 3) {
-            textEl(parent, cx, y - 18, '3', { 'font-size': '9', fill: 'var(--accent, #a78bfa)' });
+            textEl(parent, cx, y - 18, '3', { 'font-size': '9', fill: 'var(--accent-blue, #58a6ff)', 'font-weight': '700' });
         }
     }
 
@@ -129,6 +129,15 @@ const TabRender = (() => {
     function render(tab, cursor = null, opts = {}) {
         const maxWidth = opts.maxWidth || 800;
         const playing  = opts.playing || false;
+        // Read CSS custom properties for consistent theming
+        const cs = typeof getComputedStyle !== 'undefined' && document.documentElement
+            ? getComputedStyle(document.documentElement) : null;
+        const colorText = cs?.getPropertyValue('--text')?.trim() || '#e6e6e6';
+        const colorMuted = cs?.getPropertyValue('--text-muted')?.trim() || '#8b949e';
+        const colorBorder = cs?.getPropertyValue('--border')?.trim() || '#30363d';
+        const colorBg = cs?.getPropertyValue('--bg-card')?.trim() || '#1c2333';
+        const colorAccent = cs?.getPropertyValue('--accent-blue')?.trim() || '#58a6ff';
+        const colorAccentRed = cs?.getPropertyValue('--accent')?.trim() || '#e94560';
 
         // Group measures into lines
         const lines = [];
@@ -156,7 +165,7 @@ const TabRender = (() => {
             width: '100%',
             viewBox: `0 0 ${svgWidth} ${totalH}`,
             class: 'tab-svg',
-            style: 'display:block; color: var(--text, #e6e6e6);',
+            style: `display:block; color: ${colorText};`,
         });
 
         // Tuning labels width
@@ -173,10 +182,11 @@ const TabRender = (() => {
                 const shortLabel = label.replace(/\d/, '');
                 const sy = TAB_TOP + s * STRING_GAP;
                 textEl(lineG, 10, sy, shortLabel, {
-                    'font-size': '11',
+                    'font-size': '10',
                     'text-anchor': 'middle',
-                    fill: 'var(--text-muted, #888)',
-                    'font-weight': '600',
+                    fill: colorMuted,
+                    'font-weight': '700',
+                    'letter-spacing': '0.5',
                 });
             }
 
@@ -213,8 +223,9 @@ const TabRender = (() => {
                     el('line', {
                         x1: 0, y1: sy,
                         x2: mw, y2: sy,
-                        stroke: 'var(--border, #333)',
-                        'stroke-width': 0.8,
+                        stroke: colorBorder,
+                        'stroke-width': s === 0 || s === 5 ? 1 : 0.6,
+                        'stroke-opacity': s === 0 || s === 5 ? 0.8 : 0.5,
                     }, mg);
                 }
 
@@ -225,7 +236,7 @@ const TabRender = (() => {
                         textEl(mg, cx, CHORD_Y, chord.chord, {
                             'font-size': '12',
                             'font-weight': '700',
-                            fill: 'var(--accent, #a78bfa)',
+                            fill: colorAccent,
                             'text-anchor': 'start',
                             cursor: 'pointer',
                             'data-chord-measure': mi,
@@ -247,8 +258,8 @@ const TabRender = (() => {
                             x: bx, y: TAB_TOP - 6,
                             width: bw, height: TAB_H + 12,
                             fill: playing
-                                ? 'rgba(233, 69, 96, 0.15)'
-                                : 'rgba(167, 139, 250, 0.12)',
+                                ? 'rgba(233, 69, 96, 0.12)'
+                                : 'rgba(88, 166, 255, 0.1)',
                             rx: 4,
                             class: 'tab-cursor-col',
                         }, mg);
@@ -261,7 +272,7 @@ const TabRender = (() => {
                                 width: bw - 4, height: 18,
                                 fill: playing
                                     ? 'rgba(233, 69, 96, 0.25)'
-                                    : 'rgba(167, 139, 250, 0.2)',
+                                    : 'rgba(88, 166, 255, 0.2)',
                                 rx: 3,
                                 class: 'tab-cursor-cell',
                             }, mg);
@@ -288,8 +299,8 @@ const TabRender = (() => {
                             el('rect', {
                                 x: cx - tw / 2, y: sy - 8,
                                 width: tw, height: 16,
-                                fill: 'var(--bg-card, #1a1a2e)',
-                                rx: 2,
+                                fill: colorBg,
+                                rx: 3,
                             }, mg);
 
                             // Fret number
@@ -312,7 +323,7 @@ const TabRender = (() => {
                             if (techSymbol) {
                                 textEl(mg, cx, sy + 12, techSymbol, {
                                     'font-size': '9',
-                                    fill: 'var(--accent, #a78bfa)',
+                                    fill: colorAccentRed,
                                     'font-weight': '700',
                                 });
                             }
@@ -339,15 +350,17 @@ const TabRender = (() => {
                 el('line', {
                     x1: mw - 1, y1: TAB_TOP,
                     x2: mw - 1, y2: TAB_TOP + TAB_H,
-                    stroke: 'var(--text-muted, #555)',
+                    stroke: colorMuted,
                     'stroke-width': BARLINE_W,
+                    'stroke-opacity': '0.6',
                 }, mg);
 
                 // Measure number
                 textEl(mg, 4, TAB_TOP + TAB_H + 14, String(mi + 1), {
                     'font-size': '9',
-                    fill: 'var(--text-muted, #555)',
+                    fill: colorMuted,
                     'text-anchor': 'start',
+                    'opacity': '0.7',
                 });
 
                 // Status warning
@@ -362,8 +375,9 @@ const TabRender = (() => {
             el('line', {
                 x1: tuningW, y1: TAB_TOP,
                 x2: tuningW, y2: TAB_TOP + TAB_H,
-                stroke: 'var(--text-muted, #555)',
+                stroke: colorMuted,
                 'stroke-width': BARLINE_W,
+                'stroke-opacity': '0.6',
             }, lineG);
         }
 
