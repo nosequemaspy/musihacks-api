@@ -157,6 +157,19 @@ const TabEditor = (() => {
             btn.addEventListener('click', () => applyTechnique(t.key));
             techBar.appendChild(btn);
         }
+        // Harmonize button (requinto integration)
+        if (typeof ChordShapes !== 'undefined') {
+            const sep = document.createElement('span');
+            sep.className = 'tab-tech-sep';
+            sep.textContent = '|';
+            techBar.appendChild(sep);
+            const harmBtn = document.createElement('button');
+            harmBtn.className = 'tab-tech-btn tab-harmonize-btn';
+            harmBtn.title = 'Harmonizar melodía en 3ras/6tas (requinto)';
+            harmBtn.textContent = '♬ 3ras/6tas';
+            harmBtn.addEventListener('click', harmonizeMelody);
+            techBar.appendChild(harmBtn);
+        }
         rootEl.appendChild(techBar);
 
         // SVG container
@@ -648,6 +661,72 @@ const TabEditor = (() => {
                 rootEl?.focus();
             },
         });
+    }
+
+    // ── Harmonize melody (requinto in tab editor) ────────────
+
+    function harmonizeMelody() {
+        if (typeof ChordShapes === 'undefined') return;
+        const tab = state.getTab();
+
+        // Collect melody notes and chords from all measures
+        const melBars = [];
+        const progBars = [];
+
+        for (const measure of tab.measures) {
+            const bar = [];
+            for (const beat of measure.beats) {
+                if (beat.rest || beat.notes.length === 0) continue;
+                // Take the highest pitched note as melody
+                const sorted = [...beat.notes].sort((a, b) => a.string - b.string);
+                const melNote = sorted[0]; // string 1 = highest
+                bar.push({ type: 'note', s: melNote.string, f: melNote.fret });
+            }
+            melBars.push(bar);
+
+            // Chords for this measure
+            const chords = (measure.chords || []).map(c => c.chord);
+            progBars.push(chords.length ? chords : []);
+        }
+
+        if (melBars.every(b => b.length === 0)) {
+            showMessage('Escribe la melodía primero');
+            return;
+        }
+
+        // Check we have chords
+        const hasChords = progBars.some(b => b.length > 0);
+        if (!hasChords) {
+            showMessage('Agrega acordes (tecla C) para harmonizar');
+            return;
+        }
+
+        // Harmonize using ChordShapes
+        const result = ChordShapes.harmonizeMelody(melBars, progBars, { mode: 'auto' });
+
+        // Apply harmony notes to the tab
+        let noteIdx = 0;
+        for (let mi = 0; mi < tab.measures.length; mi++) {
+            const measure = tab.measures[mi];
+            for (let bi = 0; bi < measure.beats.length; bi++) {
+                const beat = measure.beats[bi];
+                if (beat.rest || beat.notes.length === 0) continue;
+
+                // Find the matching harmonized note
+                const n = result.notes[noteIdx];
+                if (n && n.h) {
+                    // Add harmony note if not already there
+                    const existing = beat.notes.find(note => note.string === n.h.s);
+                    if (!existing) {
+                        state.setNote(mi, bi, n.h.s, n.h.f);
+                    }
+                }
+                noteIdx++;
+            }
+        }
+
+        showMessage('Harmonizado ✓ (3ras/6tas)');
+        rootEl?.focus();
     }
 
     // ── Playback ───────────────────────────────────────────────

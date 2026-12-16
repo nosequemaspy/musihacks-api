@@ -1245,6 +1245,9 @@ const Guitar = (() => {
     // INIT & PUBLIC API
     // ============================================================
 
+    let _requintoInstance = null;
+    let _lastRequintoResult = null;
+
     function renderRequintoView() {
         currentView = 'requinto';
         container.innerHTML = `
@@ -1252,13 +1255,140 @@ const Guitar = (() => {
             <h2>Requinto &middot; Melod&iacute;a &rarr; 3ras/6tas</h2>
             <p class="tool-desc">Escribe la melod&iacute;a y obt&eacute;n la segunda voz en terceras o sextas paralelas.</p>
             <div id="requinto-standalone"></div>
+            <div class="requinto-to-tab-bar" id="requinto-to-tab-bar" style="display:none;">
+                <hr style="border-color:var(--border);margin:16px 0 10px;">
+                <p class="tool-desc">Abre el resultado en el editor de tablatura para agregar duraciones, compases (3/4, 6/8), t&eacute;cnicas (slide, hammer, bend) y acordes en cualquier posici&oacute;n.</p>
+                <div class="requinto-tab-options">
+                    <label class="tab-toolbar-item">
+                        <span>Comp&aacute;s</span>
+                        <select class="tab-select" id="req-tab-meter">
+                            <option value="4/4">4/4</option>
+                            <option value="3/4">3/4</option>
+                            <option value="2/4">2/4</option>
+                            <option value="6/8">6/8</option>
+                            <option value="12/8">12/8</option>
+                        </select>
+                    </label>
+                    <label class="tab-toolbar-item">
+                        <span>BPM</span>
+                        <input type="number" class="tab-input" id="req-tab-bpm" min="30" max="260" value="90" style="width:52px">
+                    </label>
+                    <label class="tab-toolbar-item">
+                        <span>Dur. por nota</span>
+                        <select class="tab-select" id="req-tab-dur">
+                            <option value="4">Negra</option>
+                            <option value="8" selected>Corchea</option>
+                            <option value="16">Semicorchea</option>
+                        </select>
+                    </label>
+                    <button class="btn btn-accent btn-sm" id="req-open-tab-btn">Abrir en editor de tab</button>
+                </div>
+            </div>
         `;
         container.querySelector('.guitar-back').addEventListener('click', renderDashboard);
         const el = document.getElementById('requinto-standalone');
         if (el && typeof ChordShapes !== 'undefined') {
             el.style.setProperty('--accent', '#e0565b');
-            ChordShapes.mountRequinto(el);
+            _requintoInstance = ChordShapes.mountRequinto(el, {
+                onChange: (rState) => {
+                    _lastRequintoResult = rState.result;
+                    const bar = document.getElementById('requinto-to-tab-bar');
+                    if (bar && rState.result) bar.style.display = '';
+                },
+            });
         }
+
+        document.getElementById('req-open-tab-btn')?.addEventListener('click', () => {
+            openRequintoInTabEditor();
+        });
+    }
+
+    function openRequintoInTabEditor() {
+        if (!_requintoInstance || typeof TabModel === 'undefined' || typeof TabEditor === 'undefined') return;
+
+        const rState = _requintoInstance.getState();
+        const asciiText = _lastRequintoResult || '';
+        const meter = document.getElementById('req-tab-meter')?.value || '4/4';
+        const bpm = parseInt(document.getElementById('req-tab-bpm')?.value) || 90;
+        const dur = parseInt(document.getElementById('req-tab-dur')?.value) || 8;
+
+        // Parse the requinto result using ChordShapes' own parser
+        const tab = requintoToTab(rState, asciiText, meter, bpm, dur);
+
+        // Switch to tablatura view and open the tab
+        renderTablaturaView();
+        openTabEditor(tab);
+    }
+
+    /**
+     * Convert requinto output (ASCII tab text + state) to TabModel format.
+     */
+    function requintoToTab(rState, asciiText, meter, bpm, noteDur) {
+        // Re-compute harmonization to get structured data
+        const progBars = ChordShapes.parseProgression(rState.progression || '').map(b => b.map(c => c.chord));
+        let melBars;
+        if (rState.mode === 'tab') {
+            melBars = ChordShapes.parseAsciiTab(rState.tab || '').bars;
+        } else {
+            melBars = ChordShapes.parseMelodyText(rState.melody || '', Number(rState.string) || 2);
+        }
+        const result = ChordShapes.harmonizeMelody(melBars, progBars, {
+            key: rState.key,
+            mode: rState.view,
+            choices: rState.choices || {},
+        });
+
+        // Build tab model
+        const tab = TabModel.createTab('Requinto', meter, bpm);
+        tab.measures = [];
+
+        // Group notes by bar
+        const barGroups = {};
+        for (const n of result.notes) {
+            if (!barGroups[n.bar]) barGroups[n.bar] = [];
+            barGroups[n.bar].push(n);
+        }
+
+        const barCount = Math.max(...result.notes.map(n => n.bar), 0) + 1;
+        for (let bi = 0; bi < barCount; bi++) {
+            const measure = TabModel.createMeasure();
+            measure.beats = [];
+
+            // Set chord for this measure
+            const chords = progBars[bi % progBars.length] || [];
+            if (chords.length > 0) {
+                measure.chords = [{ at: 0, chord: chords[0] }];
+            }
+
+            const notes = barGroups[bi] || [];
+            if (notes.length === 0) {
+                measure.beats.push(TabModel.createBeat(noteDur, { rest: true }));
+            } else {
+                for (const n of notes) {
+                    const beat = TabModel.createBeat(noteDur);
+                    if (n.type === 'note') {
+                        // Melody note (string is 0-indexed in ChordShapes, 1-indexed in TabModel)
+                        beat.notes.push(TabModel.createNote(n.s, n.f));
+                        // Harmony note
+                        if (n.h) {
+                            beat.notes.push(TabModel.createNote(n.h.s, n.h.f));
+                        }
+                        beat.notes.sort((a, b) => a.string - b.string);
+                    } else {
+                        beat.rest = true;
+                    }
+                    measure.beats.push(beat);
+                }
+            }
+
+            tab.measures.push(measure);
+        }
+
+        if (tab.measures.length === 0) {
+            tab.measures.push(TabModel.createMeasure());
+        }
+
+        return tab;
     }
 
     function renderTablaturaView() {

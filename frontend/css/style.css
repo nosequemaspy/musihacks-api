@@ -7843,6 +7843,29 @@ footer {
 
 .tab-editor-mount { min-height: 200px; }
 
+.tab-tech-sep {
+    color: var(--border);
+    margin: 0 2px;
+    user-select: none;
+}
+.tab-harmonize-btn {
+    background: var(--bg-surface) !important;
+    border-color: #e0565b !important;
+    color: #e0565b !important;
+    font-weight: 700;
+}
+.tab-harmonize-btn:hover { background: rgba(224, 86, 91, 0.15) !important; }
+
+/* Requinto → Tab Editor bridge */
+.requinto-to-tab-bar { margin-top: 8px; }
+.requinto-tab-options {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
 @media (max-width: 600px) {
     .tab-numpad { display: flex; }
     .tab-toolbar { font-size: 0.75rem; }
